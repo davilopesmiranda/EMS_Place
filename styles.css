@@ -2,6 +2,14 @@ body {
   background-color: #FAFAFA;
   color: #1E242B;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+::selection {
+  background-color: #0F3D5E;
+  color: #FFFFFF;
+}
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 .no-scrollbar::-webkit-scrollbar {
   display: none;
@@ -10,10 +18,28 @@ body {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+/* Focus ring consistente para navegação via teclado */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #0F3D5E;
+  outline-offset: 2px;
+}
 @keyframes fadeSlideUp {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
 .animate-fade-up {
   animation: fadeSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up {
+    animation: none;
+  }
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -85,7 +85,7 @@ const PROFESSORES = [
     nome: 'Samuel Miranda',
     cargo: 'Professor Titular • 1ª Classe',
     iniciais: 'SM',
-    fotoLocal: 'image_77f370.jpg',
+    fotoLocal: 'images/samuel.jpg',
     customPricing: false,
     resumo: 'Campeão Mineiro da 1ª Classe e Campeão Brasileiro Sub-19 e Sub-23, com experiência internacional pela Seleção Brasileira Juvenil.',
     bio: 'Atleta de alta performance e estudante de Educação Física, Samuel une a vivência competitiva nacional e sul-americana a uma metodologia clara e progressiva para alunos iniciantes, intermediários e competitivos.',
@@ -101,7 +101,7 @@ const PROFESSORES = [
     nome: 'Davi Miranda',
     cargo: 'Professor • Competidor 1ª Classe',
     iniciais: 'DM',
-    fotoLocal: 'image_78099c.jpg',
+    fotoLocal: '',
     customPricing: false,
     resumo: 'Joga squash há 10 anos, competidor da 1ª Classe e profissional dedicado à formação técnica de novos atletas.',
     bio: 'Com uma década dedicada às quadras de squash, Davi trabalha fundamentos de empunhadura, movimentação eficiente e ritmo de jogo com foco no desenvolvimento contínuo de cada aluno.',
@@ -178,19 +178,25 @@ const SPACE_GALLERY = [
     id: 'gal1',
     title: '4 Quadras Oficiais Padrão WSF',
     subtitle: 'Alvenaria oficial, piso flutuante e iluminação LED',
-    tag: 'Quadras WSF'
+    tag: 'Quadras WSF',
+    defaultImg: 'images/squashquadra.jpg',
+    imgMode: 'cover'
   },
   {
     id: 'gal2',
     title: 'Aulas, Treinos & Locações',
     subtitle: 'Atendimento para iniciantes, juvenis e competidores',
-    tag: 'Desde 2003'
+    tag: 'Desde 2003',
+    defaultImg: 'images/raquetes.jpg',
+    imgMode: 'cover'
   },
   {
     id: 'gal3',
     title: 'Unidade São Bento — BH',
     subtitle: 'Rua Yvon Magalhães Pinto, 393 • Ambiente acolhedor',
-    tag: '5,0 ★ Google'
+    tag: '5,0 ★ Google',
+    defaultImg: 'images/Logo_EMS.jpg',
+    imgMode: 'contain'
   }
 ];
 
@@ -358,8 +364,6 @@ function persistState() {
     });
 
   return persistQueue;
-
-  return persistQueue;
 }
 
 function seedInitialDemoData() {
@@ -478,10 +482,20 @@ function generateUpcomingDates(count = 10) {
   return result;
 }
 
+function escapeHtml(value) {
+  return String(value == null ? '' : value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function formatBRL(value) {
   return Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
+let _toastTimer = null;
 function showToast(message, type = 'info') {
   const toast = document.getElementById('toast');
   const toastMsg = document.getElementById('toast-message');
@@ -489,13 +503,14 @@ function showToast(message, type = 'info') {
   if (!toast || !toastMsg) return;
 
   toastMsg.textContent = message;
-  toastIcon.className = `w-2.5 h-2.5 rounded-full flex-shrink-0 ${
-    type === 'error' ? 'bg-ems-terracotta' : 'bg-ems-gold'
-  }`;
+  toastIcon.className = `w-2.5 h-2.5 rounded-full flex-shrink-0 ${type === 'error' ? 'bg-ems-terracotta' : 'bg-ems-gold'
+    }`;
 
   toast.classList.remove('translate-y-24', 'opacity-0');
-  setTimeout(() => {
+  if (_toastTimer) clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => {
     toast.classList.add('translate-y-24', 'opacity-0');
+    _toastTimer = null;
   }, 3200);
 }
 
@@ -766,7 +781,7 @@ function switchMainTab(tabName) {
     if (el) el.classList.toggle('hidden', v !== tabName);
     if (btn) {
       if (v === tabName) {
-        btn.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-ems-navy shadow-xs whitespace-nowrap cursor-pointer inline-flex items-center gap-1.5';
+        btn.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-ems-navy shadow-sm whitespace-nowrap cursor-pointer inline-flex items-center gap-1.5';
       } else {
         const isHiddenTab = btn.classList.contains('hidden');
         btn.className = `${isHiddenTab ? 'hidden' : 'inline-flex'} px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all text-ems-muted hover:text-ems-graphite whitespace-nowrap cursor-pointer items-center gap-1.5`;
@@ -815,40 +830,39 @@ function renderSpaceGallery() {
 
   grid.innerHTML = SPACE_GALLERY.map((item, idx) => {
     const customImg = customGalleryPhotos[item.id];
+    const displayImg = customImg || item.defaultImg;
+    const isContain = !customImg && item.imgMode === 'contain';
     return `
-      <div class="group bg-white rounded-3xl border border-ems-border overflow-hidden shadow-soft flex flex-col justify-between">
-        <div class="relative h-48 bg-gradient-to-br ${
-          idx === 0
-            ? 'from-ems-navy to-ems-navyDark'
-            : idx === 1
-            ? 'from-slate-800 to-ems-graphite'
-            : 'from-ems-navyDark to-slate-900'
-        } flex items-center justify-center overflow-hidden">
-          ${
-            customImg
-              ? `<img src="${customImg}" alt="${item.title}" class="w-full h-full object-cover" />`
-              : `
+      <div class="group bg-white rounded-3xl border border-ems-border overflow-hidden shadow-soft flex flex-col justify-between transition-shadow duration-300 hover:shadow-card-active">
+        <div class="relative aspect-[16/10] bg-gradient-to-br ${idx === 0
+        ? 'from-ems-navy to-ems-navyDark'
+        : idx === 1
+          ? 'from-slate-800 to-ems-graphite'
+          : 'from-ems-bg to-white'
+      } flex items-center justify-center overflow-hidden">
+          ${displayImg
+        ? `<img src="${escapeHtml(displayImg)}" alt="${escapeHtml(item.title)}" loading="lazy" class="w-full h-full ${isContain ? 'object-contain p-6' : 'object-cover'} transition-transform duration-500 group-hover:scale-105" />`
+        : `
                 <div class="text-center px-6">
                   <div class="w-12 h-12 rounded-2xl bg-white/10 border border-white/15 mx-auto flex items-center justify-center text-ems-gold mb-2.5">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" />
                     </svg>
                   </div>
-                  <span class="text-[11px] font-bold uppercase tracking-widest text-ems-gold">${item.tag}</span>
+                  <span class="text-[11px] font-bold uppercase tracking-widest text-ems-gold">${escapeHtml(item.tag)}</span>
                 </div>
               `
-          }
-          ${
-            isAdminUser()
-              ? `<button type="button" onclick="triggerGalleryPhotoUpload('${item.id}')" class="absolute bottom-3 right-3 bg-white/90 hover:bg-white text-ems-graphite text-[11px] font-semibold px-2.5 py-1 rounded-lg shadow-xs cursor-pointer">
+      }
+          ${isAdminUser()
+        ? `<button type="button" onclick="triggerGalleryPhotoUpload('${escapeHtml(item.id)}')" class="absolute bottom-3 right-3 bg-white/95 hover:bg-white text-ems-graphite text-[11px] font-semibold px-2.5 py-1.5 rounded-lg shadow-sm border border-ems-border/60 cursor-pointer">
                   Trocar foto
                 </button>`
-              : ''
-          }
+        : ''
+      }
         </div>
         <div class="p-5">
-          <h3 class="font-display font-bold text-base text-ems-graphite">${item.title}</h3>
-          <p class="text-xs text-ems-muted mt-1">${item.subtitle}</p>
+          <h3 class="font-display font-bold text-base text-ems-graphite">${escapeHtml(item.title)}</h3>
+          <p class="text-xs text-ems-muted mt-1 leading-relaxed">${escapeHtml(item.subtitle)}</p>
         </div>
       </div>
     `;
@@ -1010,19 +1024,17 @@ function renderBookingTypes() {
     const active = state.bookingType === item.id;
     return `
       <button type="button" onclick="selectBookingType('${item.id}')"
-        class="text-left p-5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between ${
-          active
-            ? 'bg-white border-ems-navy ring-2 ring-ems-navy/15 shadow-card-active'
-            : 'bg-ems-bg/60 border-ems-border hover:border-ems-navy/40'
-        }">
+        class="text-left p-5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between ${active
+        ? 'bg-white border-ems-navy ring-2 ring-ems-navy/15 shadow-card-active'
+        : 'bg-ems-bg/60 border-ems-border hover:border-ems-navy/40'
+      }">
         <div>
           <div class="flex items-center justify-between gap-2 mb-2">
             <span class="text-[11px] font-semibold uppercase tracking-wider ${active ? 'text-ems-terracotta' : 'text-ems-muted'}">
               ${item.subtitle}
             </span>
-            <span class="w-5 h-5 rounded-full border flex items-center justify-center ${
-              active ? 'bg-ems-navy border-ems-navy text-white' : 'border-gray-300 text-transparent'
-            }">
+            <span class="w-5 h-5 rounded-full border flex items-center justify-center ${active ? 'bg-ems-navy border-ems-navy text-white' : 'border-gray-300 text-transparent'
+      }">
               <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>
             </span>
           </div>
@@ -1067,11 +1079,10 @@ function renderClassFrequencies() {
 
     return `
       <button type="button" onclick="selectClassFrequency('${freq.id}')"
-        class="p-2.5 rounded-xl border text-center transition-all cursor-pointer ${
-          active
-            ? 'bg-ems-navy border-ems-navy text-white shadow-xs'
-            : 'bg-white border-ems-border text-ems-graphite hover:border-ems-navy/50'
-        }">
+        class="p-2.5 rounded-xl border text-center transition-all cursor-pointer ${active
+        ? 'bg-ems-navy border-ems-navy text-white shadow-sm'
+        : 'bg-white border-ems-border text-ems-graphite hover:border-ems-navy/50'
+      }">
         <span class="block text-xs font-bold">${freq.shortLabel}</span>
         <span class="block text-[10px] mt-0.5 ${active ? 'text-ems-gold font-semibold' : 'text-ems-muted'}">
           ${formatBRL(preview.perSession)}/aula
@@ -1108,19 +1119,17 @@ function renderPlanPeriods() {
 
     return `
       <button type="button" onclick="selectPlanPeriod('${period.id}')"
-        class="p-3.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
-          active
-            ? 'bg-white border-ems-navy ring-2 ring-ems-navy/15 shadow-xs'
-            : 'bg-white border-ems-border hover:border-ems-navy/40'
-        }">
+        class="p-3.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${active
+        ? 'bg-white border-ems-navy ring-2 ring-ems-navy/15 shadow-sm'
+        : 'bg-white border-ems-border hover:border-ems-navy/40'
+      }">
         <div>
           <div class="flex items-center justify-between gap-1 mb-1">
             <span class="font-display font-bold text-sm text-ems-graphite">${period.label}</span>
-            ${
-              period.discount > 0
-                ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">-${Math.round(period.discount * 100)}%</span>`
-                : `<span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-ems-bg text-ems-muted">Padrão</span>`
-            }
+            ${period.discount > 0
+        ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">-${Math.round(period.discount * 100)}%</span>`
+        : `<span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-ems-bg text-ems-muted">Padrão</span>`
+      }
           </div>
           <span class="block text-[11px] text-ems-muted">${period.badge}</span>
         </div>
@@ -1156,17 +1165,15 @@ function renderDurations() {
 
     return `
       <button type="button" onclick="selectDuration(${dur.minutes})"
-        class="p-4 sm:p-5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
-          active
-            ? 'bg-white border-ems-navy ring-2 ring-ems-navy/15 shadow-card-active'
-            : 'bg-ems-bg/60 border-ems-border hover:border-ems-navy/40'
-        }">
+        class="p-4 sm:p-5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between ${active
+        ? 'bg-white border-ems-navy ring-2 ring-ems-navy/15 shadow-card-active'
+        : 'bg-ems-bg/60 border-ems-border hover:border-ems-navy/40'
+      }">
         <div>
           <div class="flex items-center justify-between mb-1">
             <span class="font-display font-bold text-lg text-ems-graphite">${dur.label}</span>
-            <span class="w-4 h-4 rounded-full border flex items-center justify-center ${
-              active ? 'bg-ems-navy border-ems-navy text-white' : 'border-gray-300'
-            }">
+            <span class="w-4 h-4 rounded-full border flex items-center justify-center ${active ? 'bg-ems-navy border-ems-navy text-white' : 'border-gray-300'
+      }">
               ${active ? '<span class="w-1.5 h-1.5 rounded-full bg-white"></span>' : ''}
             </span>
           </div>
@@ -1197,11 +1204,10 @@ function renderDates() {
     const active = idx === state.selectedDateIndex;
     return `
       <button type="button" onclick="selectDate(${idx})"
-        class="flex-shrink-0 w-20 py-3 px-2 rounded-2xl border text-center transition-all cursor-pointer ${
-          active
-            ? 'bg-ems-navy border-ems-navy text-white shadow-xs'
-            : 'bg-ems-bg border-ems-border text-ems-graphite hover:border-ems-navy/40'
-        }">
+        class="flex-shrink-0 w-20 py-3 px-2 rounded-2xl border text-center transition-all cursor-pointer ${active
+        ? 'bg-ems-navy border-ems-navy text-white shadow-sm'
+        : 'bg-ems-bg border-ems-border text-ems-graphite hover:border-ems-navy/40'
+      }">
         <span class="block text-[11px] uppercase tracking-wider ${active ? 'text-white/75' : 'text-ems-muted'}">${item.dayName}</span>
         <span class="block font-display font-bold text-xl my-0.5">${item.dayNumber}</span>
         <span class="block text-[11px] ${active ? 'text-ems-gold font-semibold' : 'text-ems-muted'}">${item.monthName}</span>
@@ -1256,19 +1262,17 @@ function renderTimeSlots() {
 
     return `
       <button type="button" onclick="selectTime('${slot}')"
-        class="py-2.5 px-3 rounded-xl border text-center transition-all cursor-pointer ${
-          isSelected
-            ? 'bg-ems-navy border-ems-navy text-white shadow-xs'
-            : 'bg-white border-ems-border text-ems-graphite hover:border-ems-navy'
-        }">
+        class="py-2.5 px-3 rounded-xl border text-center transition-all cursor-pointer ${isSelected
+        ? 'bg-ems-navy border-ems-navy text-white shadow-sm'
+        : 'bg-white border-ems-border text-ems-graphite hover:border-ems-navy'
+      }">
         <span class="block text-xs sm:text-sm font-bold">${slot}</span>
-        <span class="block text-[10px] mt-0.5 ${
-          isSelected
-            ? 'text-ems-gold font-semibold'
-            : count === 1
-            ? 'text-amber-700 font-semibold'
-            : 'text-emerald-700'
-        }">
+        <span class="block text-[10px] mt-0.5 ${isSelected
+        ? 'text-ems-gold font-semibold'
+        : count === 1
+          ? 'text-amber-700 font-semibold'
+          : 'text-emerald-700'
+      }">
           ${count} ${count === 1 ? 'quadra' : 'quadras'}
         </span>
       </button>
@@ -1329,21 +1333,19 @@ function renderBookingProfessors() {
 
     return `
       <button type="button" onclick="selectBookingProfessor('${prof.nome}')"
-        class="p-4 rounded-2xl border text-left transition-all cursor-pointer flex items-center gap-3.5 ${
-          active
-            ? showSpecialTag
-              ? 'bg-amber-50/60 border-amber-500 ring-2 ring-amber-400/30 shadow-xs'
-              : 'bg-white border-ems-navy ring-2 ring-ems-navy/15 shadow-xs'
-            : showSpecialTag
-            ? 'bg-amber-50/30 border-amber-300 hover:border-amber-500'
-            : 'bg-ems-bg/60 border-ems-border hover:border-ems-navy/50'
-        }">
+        class="p-4 rounded-2xl border text-left transition-all cursor-pointer flex items-center gap-3.5 ${active
+        ? showSpecialTag
+          ? 'bg-amber-50/60 border-amber-500 ring-2 ring-amber-400/30 shadow-sm'
+          : 'bg-white border-ems-navy ring-2 ring-ems-navy/15 shadow-sm'
+        : showSpecialTag
+          ? 'bg-amber-50/30 border-amber-300 hover:border-amber-500'
+          : 'bg-ems-bg/60 border-ems-border hover:border-ems-navy/50'
+      }">
         <div class="w-12 h-12 rounded-2xl overflow-hidden bg-ems-navy text-white font-display font-bold text-sm flex items-center justify-center flex-shrink-0">
-          ${
-            imgSrc
-              ? `<img src="${imgSrc}" alt="${prof.nome}" onerror="this.style.display='none'" class="w-full h-full object-cover scale-[1.18]" />`
-              : prof.iniciais
-          }
+          ${imgSrc
+        ? `<img src="${imgSrc}" alt="${prof.nome}" onerror="this.style.display='none'" class="w-full h-full object-cover scale-[1.18]" />`
+        : prof.iniciais
+      }
         </div>
         <div class="min-w-0 flex-grow">
           <div class="flex items-center justify-between gap-2">
@@ -1353,15 +1355,14 @@ function renderBookingProfessors() {
             </span>
           </div>
           <p class="text-[11px] text-ems-muted truncate mt-0.5">${prof.cargo}</p>
-          ${
-            showSpecialTag
-              ? `<span class="inline-block mt-1.5 text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300">
+          ${showSpecialTag
+        ? `<span class="inline-block mt-1.5 text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300">
                   ★ Tabela de preços diferenciada
                 </span>`
-              : `<span class="inline-block mt-1.5 text-[10px] font-semibold text-emerald-700">
+        : `<span class="inline-block mt-1.5 text-[10px] font-semibold text-emerald-700">
                   ● Disponível às ${state.selectedTime}
                 </span>`
-          }
+      }
         </div>
       </button>
     `;
@@ -1428,6 +1429,12 @@ function updateSummaryAndInstallments() {
 
   const mobileTotal = document.getElementById('mobile-bar-total');
   if (mobileTotal) mobileTotal.textContent = formatBRL(calc.total);
+  const mobileSummary = document.getElementById('mobile-bar-summary');
+  if (mobileSummary) {
+    const shortType = typeObj ? typeObj.title : 'Reserva';
+    const shortWhen = day && state.selectedTime ? `${day.shortDate || day.fullFormatted} às ${state.selectedTime}` : 'Escolha data e horário';
+    mobileSummary.textContent = `${shortType} • ${shortWhen}`;
+  }
 
   // Atualiza parcelas do cartão conforme o plano contratado:
   // Mensal = 1x (não parcela), Trimestral = até 3x, Semestral = até 6x, Anual = até 12x
@@ -1462,12 +1469,12 @@ function switchPaymentTab(method) {
   const panelCard = document.getElementById('panel-card');
 
   if (method === 'pix') {
-    tabPix.className = 'py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-ems-navy shadow-xs cursor-pointer';
+    tabPix.className = 'py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-ems-navy shadow-sm cursor-pointer';
     tabCard.className = 'py-2.5 px-3 rounded-lg text-xs sm:text-sm font-medium transition-all text-ems-muted hover:text-ems-graphite cursor-pointer';
     panelPix.classList.remove('hidden');
     panelCard.classList.add('hidden');
   } else {
-    tabCard.className = 'py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-ems-navy shadow-xs cursor-pointer';
+    tabCard.className = 'py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-ems-navy shadow-sm cursor-pointer';
     tabPix.className = 'py-2.5 px-3 rounded-lg text-xs sm:text-sm font-medium transition-all text-ems-muted hover:text-ems-graphite cursor-pointer';
     panelCard.classList.remove('hidden');
     panelPix.classList.add('hidden');
@@ -1477,6 +1484,17 @@ function switchPaymentTab(method) {
 function copyPixCode() {
   const input = document.getElementById('pix-code-input');
   if (!input) return;
+  const text = input.value || '';
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text)
+      .then(() => showToast('Código Pix Copia e Cola copiado!'))
+      .catch(() => fallbackCopyText(input));
+    return;
+  }
+  fallbackCopyText(input);
+}
+
+function fallbackCopyText(input) {
   input.select();
   input.setSelectionRange(0, 99999);
   try {
@@ -1487,7 +1505,9 @@ function copyPixCode() {
   }
 }
 
-function finalizeBooking() {
+let _isSubmittingBooking = false;
+async function finalizeBooking() {
+  if (_isSubmittingBooking) return;
   const name = document.getElementById('student-name').value.trim();
   const phone = document.getElementById('student-phone').value.trim();
   const email = document.getElementById('student-email').value.trim();
@@ -1503,16 +1523,47 @@ function finalizeBooking() {
   document.getElementById('err-email').classList.toggle('hidden', emailOk);
   if (!emailOk) valid = false;
 
+  const errCardEl = document.getElementById('err-card');
   if (state.paymentMethod === 'card') {
     const num = document.getElementById('card-number').value.replace(/\D/g, '');
     const holder = document.getElementById('card-holder').value.trim();
     const expiry = document.getElementById('card-expiry').value.trim();
     const cvv = document.getElementById('card-cvv').value.replace(/\D/g, '');
-    const cardOk = num.length >= 13 && holder.length >= 3 && expiry.length === 5 && cvv.length >= 3;
-    document.getElementById('err-card').classList.toggle('hidden', cardOk);
-    if (!cardOk) valid = false;
+
+    let cardErr = '';
+    if (num.length < 13 || num.length > 19) {
+      cardErr = 'Informe um número de cartão válido (13 a 19 dígitos).';
+    } else if (holder.length < 3) {
+      cardErr = 'Informe o nome completo impresso no cartão.';
+    } else {
+      const match = expiry.match(/^(\d{2})\/(\d{2})$/);
+      if (!match) {
+        cardErr = 'Informe a validade no formato MM/AA.';
+      } else {
+        const expMonth = Number(match[1]);
+        const expYear = 2000 + Number(match[2]);
+        const now = new Date();
+        const curYear = now.getFullYear();
+        const curMonth = now.getMonth() + 1;
+        if (expMonth < 1 || expMonth > 12) {
+          cardErr = 'Mês de validade inválido (use 01 a 12).';
+        } else if (expYear < curYear || (expYear === curYear && expMonth < curMonth)) {
+          cardErr = 'A validade informada está vencida.';
+        } else if (cvv.length < 3 || cvv.length > 4) {
+          cardErr = 'Informe um código de segurança (CVV) de 3 ou 4 dígitos.';
+        }
+      }
+    }
+
+    if (cardErr) {
+      errCardEl.textContent = cardErr;
+      errCardEl.classList.remove('hidden');
+      valid = false;
+    } else {
+      errCardEl.classList.add('hidden');
+    }
   } else {
-    document.getElementById('err-card').classList.add('hidden');
+    errCardEl.classList.add('hidden');
   }
 
   const day = state.dates[state.selectedDateIndex];
@@ -1534,6 +1585,13 @@ function finalizeBooking() {
     showToast('Preencha corretamente seus dados obrigatórios.', 'error');
     return;
   }
+
+  const btn = document.getElementById('btn-finalize-booking');
+  const btnTextEl = document.getElementById('btn-finalize-text');
+  const origBtnText = btnTextEl ? btnTextEl.textContent : 'Confirmar e Pagar Agora';
+  _isSubmittingBooking = true;
+  if (btn) btn.disabled = true;
+  if (btnTextEl) btnTextEl.textContent = 'Confirmando reserva...';
 
   const calc = calculatePricingBreakdown();
   const typeObj = BOOKING_TYPES.find(t => t.id === state.bookingType);
@@ -1560,7 +1618,18 @@ function finalizeBooking() {
   };
 
   liveBookings.push(newBooking);
-  persistState();
+  try {
+    const savedOk = await persistState();
+    if (!savedOk) {
+      liveBookings = liveBookings.filter(b => b.id !== code);
+      showToast('Não foi possível salvar sua reserva no servidor. Tente novamente.', 'error');
+      return;
+    }
+  } finally {
+    _isSubmittingBooking = false;
+    if (btn) btn.disabled = false;
+    if (btnTextEl) btnTextEl.textContent = origBtnText;
+  }
 
   // Atualiza grade e exibe comprovante
   renderTimeSlots();
@@ -1643,33 +1712,29 @@ function renderProfessorsCatalog() {
   grid.innerHTML = PROFESSORES.map(prof => {
     const imgSrc = getProfessorImageSrc(prof);
     return `
-      <article class="bg-white rounded-3xl border ${
-        prof.customPricing ? 'border-amber-300 ring-1 ring-amber-200/70' : 'border-ems-border'
+      <article class="bg-white rounded-3xl border ${prof.customPricing ? 'border-amber-300 ring-1 ring-amber-200/70' : 'border-ems-border'
       } overflow-hidden shadow-soft flex flex-col justify-between">
         <div>
           <div class="relative h-60 bg-gradient-to-br from-ems-navy to-ems-navyDark flex items-center justify-center overflow-hidden">
-            ${
-              imgSrc
-                ? `<img src="${imgSrc}" alt="${prof.nome}" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" class="w-full h-full object-cover object-center scale-[1.16]" />
+            ${imgSrc
+        ? `<img src="${imgSrc}" alt="${prof.nome}" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" class="w-full h-full object-cover object-center scale-[1.16]" />
                    <span class="hidden font-display font-extrabold text-4xl text-white/90">${prof.iniciais}</span>`
-                : `<span class="font-display font-extrabold text-4xl text-white/90">${prof.iniciais}</span>`
-            }
+        : `<span class="font-display font-extrabold text-4xl text-white/90">${prof.iniciais}</span>`
+      }
 
-            ${
-              prof.customPricing
-                ? `<span class="absolute top-3.5 left-3.5 px-3 py-1 rounded-full bg-amber-400 text-amber-950 text-[11px] font-extrabold shadow-xs">
+            ${prof.customPricing
+        ? `<span class="absolute top-3.5 left-3.5 px-3 py-1 rounded-full bg-amber-400 text-amber-950 text-[11px] font-extrabold shadow-sm">
                     ★ Tabela diferenciada
                   </span>`
-                : ''
-            }
+        : ''
+      }
 
-            ${
-              isAdminUser()
-                ? `<button type="button" onclick="triggerProfessorPhotoUpload('${prof.id}')" class="absolute bottom-3 right-3 bg-white/90 hover:bg-white text-ems-graphite text-[11px] font-semibold px-2.5 py-1 rounded-lg shadow-xs cursor-pointer">
+            ${isAdminUser()
+        ? `<button type="button" onclick="triggerProfessorPhotoUpload('${prof.id}')" class="absolute bottom-3 right-3 bg-white/90 hover:bg-white text-ems-graphite text-[11px] font-semibold px-2.5 py-1 rounded-lg shadow-sm cursor-pointer">
                     Trocar foto
                   </button>`
-                : ''
-            }
+        : ''
+      }
           </div>
 
           <div class="p-6 space-y-3">
@@ -1695,15 +1760,14 @@ function renderProfessorsCatalog() {
           <button type="button" onclick="openProfessorModal('${prof.id}')" class="flex-1 py-2.5 px-3 rounded-xl border border-ems-border hover:bg-ems-bg text-xs font-semibold text-ems-graphite transition-colors cursor-pointer">
             Ver perfil
           </button>
-          ${
-            isAdminUser()
-              ? `<button type="button" onclick="openEditProfessorModal('${prof.id}')" class="flex-1 py-2.5 px-3 rounded-xl bg-ems-navy hover:bg-ems-navyDark text-white text-xs font-semibold transition-colors cursor-pointer">
+          ${isAdminUser()
+        ? `<button type="button" onclick="openEditProfessorModal('${prof.id}')" class="flex-1 py-2.5 px-3 rounded-xl bg-ems-navy hover:bg-ems-navyDark text-white text-xs font-semibold transition-colors cursor-pointer">
                   Editar Professor
                 </button>`
-              : `<button type="button" onclick="bookWithProfessor('${prof.nome}')" class="flex-1 py-2.5 px-3 rounded-xl bg-ems-navy hover:bg-ems-navyDark text-white text-xs font-semibold transition-colors cursor-pointer">
+        : `<button type="button" onclick="bookWithProfessor('${prof.nome}')" class="flex-1 py-2.5 px-3 rounded-xl bg-ems-navy hover:bg-ems-navyDark text-white text-xs font-semibold transition-colors cursor-pointer">
                   Agendar aula
                 </button>`
-          }
+      }
         </div>
       </article>
     `;
@@ -1720,20 +1784,18 @@ function openProfessorModal(profId) {
     <div class="space-y-5">
       <div class="flex items-center gap-4">
         <div class="w-20 h-20 rounded-2xl overflow-hidden bg-ems-navy text-white font-display font-extrabold text-2xl flex items-center justify-center flex-shrink-0">
-          ${
-            imgSrc
-              ? `<img src="${imgSrc}" alt="${prof.nome}" class="w-full h-full object-cover scale-[1.16]" />`
-              : prof.iniciais
-          }
+          ${imgSrc
+      ? `<img src="${imgSrc}" alt="${prof.nome}" class="w-full h-full object-cover scale-[1.16]" />`
+      : prof.iniciais
+    }
         </div>
         <div>
           <span class="text-xs font-bold uppercase tracking-wider text-ems-terracotta">${prof.cargo}</span>
           <h3 class="font-display font-extrabold text-2xl text-ems-graphite">${prof.nome}</h3>
-          ${
-            prof.customPricing
-              ? `<span class="inline-block mt-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">★ Tabela de preços diferenciada</span>`
-              : ''
-          }
+          ${prof.customPricing
+      ? `<span class="inline-block mt-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">★ Tabela de preços diferenciada</span>`
+      : ''
+    }
         </div>
       </div>
 
@@ -1751,15 +1813,14 @@ function openProfessorModal(profId) {
         </ul>
       </div>
 
-      ${
-        isAdminUser()
-          ? `<button type="button" onclick="closeProfessorModal(); openEditProfessorModal('${prof.id}');" class="w-full bg-ems-navy hover:bg-ems-navyDark text-white font-semibold text-sm py-3.5 rounded-xl cursor-pointer">
+      ${isAdminUser()
+      ? `<button type="button" onclick="closeProfessorModal(); openEditProfessorModal('${prof.id}');" class="w-full bg-ems-navy hover:bg-ems-navyDark text-white font-semibold text-sm py-3.5 rounded-xl cursor-pointer">
               Editar Professor
             </button>`
-          : `<button type="button" onclick="closeProfessorModal(); bookWithProfessor('${prof.nome}');" class="w-full bg-ems-navy hover:bg-ems-navyDark text-white font-semibold text-sm py-3.5 rounded-xl cursor-pointer">
+      : `<button type="button" onclick="closeProfessorModal(); bookWithProfessor('${prof.nome}');" class="w-full bg-ems-navy hover:bg-ems-navyDark text-white font-semibold text-sm py-3.5 rounded-xl cursor-pointer">
               Agendar Aula com ${prof.nome}
             </button>`
-      }
+    }
     </div>
   `;
 
@@ -1942,12 +2003,12 @@ function switchLoginTab(tab) {
   if (!tabLogin || !tabRegister || !panelLogin || !panelRegister) return;
 
   if (tab === 'register') {
-    tabRegister.className = 'py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-ems-navy shadow-xs cursor-pointer';
+    tabRegister.className = 'py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-ems-navy shadow-sm cursor-pointer';
     tabLogin.className = 'py-2.5 px-3 rounded-lg text-xs sm:text-sm font-medium transition-all text-ems-muted hover:text-ems-graphite cursor-pointer';
     panelRegister.classList.remove('hidden');
     panelLogin.classList.add('hidden');
   } else {
-    tabLogin.className = 'py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-ems-navy shadow-xs cursor-pointer';
+    tabLogin.className = 'py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-ems-navy shadow-sm cursor-pointer';
     tabRegister.className = 'py-2.5 px-3 rounded-lg text-xs sm:text-sm font-medium transition-all text-ems-muted hover:text-ems-graphite cursor-pointer';
     panelLogin.classList.remove('hidden');
     panelRegister.classList.add('hidden');
@@ -1956,9 +2017,9 @@ function switchLoginTab(tab) {
 
 function prefillBookingInputsFromUser(user) {
   if (!user || user.role !== 'student') return;
-  const nameEl = document.getElementById('input-name');
-  const emailEl = document.getElementById('input-email');
-  const phoneEl = document.getElementById('input-phone');
+  const nameEl = document.getElementById('student-name');
+  const emailEl = document.getElementById('student-email');
+  const phoneEl = document.getElementById('student-phone');
   if (nameEl && !nameEl.value.trim() && user.name) nameEl.value = user.name;
   if (emailEl && !emailEl.value.trim() && user.email) emailEl.value = user.email;
   if (phoneEl && !phoneEl.value.trim() && user.phone) phoneEl.value = user.phone;
@@ -2020,8 +2081,8 @@ function applyLoggedUserUI() {
     state.currentUser.role === 'student'
       ? 'Aluno'
       : state.currentUser.role === 'admin'
-      ? 'Administração'
-      : 'Professor';
+        ? 'Administração'
+        : 'Professor';
 
   if (state.currentUser.role === 'student') {
     tabMinhasAulas.classList.remove('hidden');
@@ -2060,12 +2121,23 @@ function updatePendingBadges() {
 async function submitAccountLogin() {
   const identifier = (document.getElementById('login-identifier').value || '').trim();
   const password = document.getElementById('login-password').value || '';
+  const errEl = document.getElementById('err-login');
+  const btn = document.getElementById('btn-submit-login');
+  const showLoginErr = (msg) => {
+    if (errEl) {
+      errEl.textContent = msg;
+      errEl.classList.remove('hidden');
+    }
+    showToast(msg, 'error');
+  };
+  if (errEl) errEl.classList.add('hidden');
 
   if (!identifier || !password) {
-    showToast('Informe seu e-mail/WhatsApp e senha.', 'error');
+    showLoginErr('Informe seu e-mail/WhatsApp e senha.');
     return;
   }
 
+  if (btn) btn.disabled = true;
   try {
     const res = await fetch('/api/auth/login', {
       method: 'POST',
@@ -2074,12 +2146,14 @@ async function submitAccountLogin() {
     });
     const data = await res.json();
     if (!res.ok) {
-      showToast(data.error || 'E-mail/telefone ou senha incorretos.', 'error');
+      showLoginErr(data.error || 'E-mail/telefone ou senha incorretos.');
       return;
     }
     completeUserSession(data.user, `Bem-vindo(a), ${data.user.name}!`);
   } catch (err) {
-    showToast('Não foi possível conectar ao servidor de autenticação.', 'error');
+    showLoginErr('Não foi possível conectar ao servidor de autenticação.');
+  } finally {
+    if (btn) btn.disabled = false;
   }
 }
 
@@ -2095,24 +2169,35 @@ async function submitAccountRegister() {
   const phone = (document.getElementById('register-phone').value || '').trim();
   const password = document.getElementById('register-password').value || '';
   const confirm = document.getElementById('register-password-confirm').value || '';
+  const errEl = document.getElementById('err-register');
+  const btn = document.getElementById('btn-submit-register');
+  const showRegErr = (msg) => {
+    if (errEl) {
+      errEl.textContent = msg;
+      errEl.classList.remove('hidden');
+    }
+    showToast(msg, 'error');
+  };
+  if (errEl) errEl.classList.add('hidden');
 
   if (name.length < 2) {
-    showToast('Informe seu nome completo.', 'error');
+    showRegErr('Informe seu nome completo.');
     return;
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    showToast('Informe um e-mail válido.', 'error');
+    showRegErr('Informe um e-mail válido.');
     return;
   }
   if (password.length < 4) {
-    showToast('A senha deve ter no mínimo 4 caracteres.', 'error');
+    showRegErr('A senha deve ter no mínimo 4 caracteres.');
     return;
   }
   if (password !== confirm) {
-    showToast('As senhas não coincidem.', 'error');
+    showRegErr('As senhas não coincidem.');
     return;
   }
 
+  if (btn) btn.disabled = true;
   try {
     const res = await fetch('/api/auth/register', {
       method: 'POST',
@@ -2121,14 +2206,16 @@ async function submitAccountRegister() {
     });
     const data = await res.json();
     if (!res.ok) {
-      showToast(data.error || 'Erro ao criar conta.', 'error');
+      showRegErr(data.error || 'Erro ao criar conta.');
       return;
     }
     document.getElementById('register-password').value = '';
     document.getElementById('register-password-confirm').value = '';
     completeUserSession(data.user, `Conta de aluno criada com sucesso! Bem-vindo(a), ${data.user.name}.`);
   } catch (err) {
-    showToast('Não foi possível conectar ao servidor para criar a conta.', 'error');
+    showRegErr('Não foi possível conectar ao servidor para criar a conta.');
+  } finally {
+    if (btn) btn.disabled = false;
   }
 }
 
@@ -2162,20 +2249,36 @@ async function renderAdminProfessorsPanel() {
     return;
   }
 
-  listEl.innerHTML = serverProfessorUsers.map(prof => `
-    <div class="rounded-2xl border border-ems-border bg-white p-4 flex flex-col justify-between gap-2">
+  listEl.innerHTML = serverProfessorUsers.map(prof => {
+    const matchedProf = PROFESSORES.find(
+      p => p.id === prof.id || (p.nome || '').trim().toLowerCase() === (prof.name || '').trim().toLowerCase()
+    );
+    const targetProfId = matchedProf ? matchedProf.id : prof.id;
+    return `
+    <div class="rounded-2xl border border-ems-border bg-white p-4 flex flex-col justify-between gap-3">
       <div class="flex items-start justify-between gap-2">
         <div class="min-w-0">
-          <p class="font-display font-bold text-sm text-ems-graphite truncate">${prof.name}</p>
-          <p class="text-xs text-ems-muted truncate">${prof.email}</p>
-          ${prof.phone ? `<p class="text-[11px] text-ems-muted mt-0.5">${prof.phone}</p>` : ''}
+          <p class="font-display font-bold text-sm text-ems-graphite truncate">${escapeHtml(prof.name)}</p>
+          <p class="text-xs text-ems-muted truncate">${escapeHtml(prof.email)}</p>
+          ${prof.phone ? `<p class="text-[11px] text-ems-muted mt-0.5">${escapeHtml(prof.phone)}</p>` : ''}
         </div>
         <span class="flex-shrink-0 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-ems-goldLight text-ems-navy">
           Professor
         </span>
       </div>
+      <div class="pt-2 border-t border-ems-border flex justify-end">
+        <button type="button" onclick="openEditProfessorModal('${String(targetProfId).replace(/'/g, "\\'")}')"
+          aria-label="Editar professor ${String(prof.name || '').replace(/"/g, '&quot;')}"
+          class="inline-flex items-center gap-1.5 text-xs font-semibold text-ems-navy bg-ems-bg hover:bg-ems-navy hover:text-white border border-ems-border hover:border-ems-navy px-3 py-1.5 rounded-lg transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-ems-navy">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125" />
+          </svg>
+          Editar
+        </button>
+      </div>
     </div>
-  `).join('');
+  `;
+  }).join('');
 }
 
 async function submitAdminCreateProfessor() {
@@ -2249,7 +2352,7 @@ function logoutUser() {
     // Ignora erro de storage
   }
   if (window.location.protocol !== 'file:') {
-    fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+    fetch('/api/auth/logout', { method: 'POST' }).catch(() => { });
   }
   applyLoggedUserUI();
   switchMainTab('inicio');
@@ -2302,17 +2405,16 @@ function renderStudentPortal() {
             <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
               ${b.status}
             </span>
-            ${
-              pendingReq
-                ? `<span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">
+            ${pendingReq
+        ? `<span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">
                     ⏳ Remarcação Pendente (${pendingReq.newDateFormatted} às ${pendingReq.newTime})
                   </span>`
-                : !policyCheck.allowed
-                ? `<span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-ems-terracottaLight text-ems-terracotta border border-ems-terracotta/30">
+        : !policyCheck.allowed
+          ? `<span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-ems-terracottaLight text-ems-terracotta border border-ems-terracotta/30">
                     Prazo &lt; 12h (Fora do prazo de remarcação)
                   </span>`
-                : ''
-            }
+          : ''
+      }
           </div>
 
           <h3 class="font-display font-bold text-lg text-ems-graphite">
@@ -2324,27 +2426,24 @@ function renderStudentPortal() {
             ${b.professor ? ` • Prof. <strong class="text-ems-navy">${b.professor}</strong>` : ''}
           </p>
 
-          ${
-            lastRejected
-              ? `<p class="text-xs text-ems-terracotta">Última solicitação (${lastRejected.newDateFormatted} às ${lastRejected.newTime}) não pôde ser aprovada pela recepção.</p>`
-              : ''
-          }
+          ${lastRejected
+        ? `<p class="text-xs text-ems-terracotta">Última solicitação (${lastRejected.newDateFormatted} às ${lastRejected.newTime}) não pôde ser aprovada pela recepção.</p>`
+        : ''
+      }
         </div>
 
         <div class="flex items-center gap-2 self-start md:self-center">
-          ${
-            pendingReq
-              ? `<span class="text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-3.5 py-2.5 rounded-xl">
+          ${pendingReq
+        ? `<span class="text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-3.5 py-2.5 rounded-xl">
                   Aguardando confirmação do Admin
                 </span>`
-              : `<button type="button" onclick="openRescheduleModal('${b.id}')" class="${
-                  policyCheck.allowed
-                    ? 'bg-ems-navy hover:bg-ems-navyDark text-white'
-                    : 'bg-gray-100 hover:bg-ems-terracottaLight text-ems-muted hover:text-ems-terracotta border border-ems-border'
-                } text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors cursor-pointer">
+        : `<button type="button" onclick="openRescheduleModal('${b.id}')" class="${policyCheck.allowed
+          ? 'bg-ems-navy hover:bg-ems-navyDark text-white'
+          : 'bg-gray-100 hover:bg-ems-terracottaLight text-ems-muted hover:text-ems-terracotta border border-ems-border'
+        } text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors cursor-pointer">
                   Solicitar Remarcação
                 </button>`
-          }
+      }
         </div>
       </div>
     `;
@@ -2422,11 +2521,10 @@ function renderRescheduleSlots() {
     const active = state.rescheduleSelectedTime === slot;
     return `
       <button type="button" onclick="selectRescheduleSlot('${slot}')"
-        class="py-2 px-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
-          active
-            ? 'bg-ems-navy border-ems-navy text-white'
-            : 'bg-ems-bg border-ems-border text-ems-graphite hover:border-ems-navy'
-        }">
+        class="py-2 px-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${active
+        ? 'bg-ems-navy border-ems-navy text-white'
+        : 'bg-ems-bg border-ems-border text-ems-graphite hover:border-ems-navy'
+      }">
         ${slot}
       </button>
     `;
@@ -2533,7 +2631,7 @@ function renderPendingRescheduleRequests() {
   if (pending.length === 0) return;
 
   list.innerHTML = pending.map(req => `
-    <div class="bg-white rounded-2xl border border-amber-300 p-4 flex flex-col justify-between gap-3 shadow-2xs">
+    <div class="bg-white rounded-2xl border border-amber-300 p-4 flex flex-col justify-between gap-3 shadow-sm">
       <div class="space-y-1">
         <div class="flex items-center justify-between gap-2">
           <span class="font-display font-bold text-sm text-ems-graphite">${req.studentName}</span>
@@ -2599,11 +2697,10 @@ function renderMapDateSelector() {
     const active = idx === state.mapDateIndex;
     return `
       <button type="button" onclick="selectMapDate(${idx})"
-        class="flex-shrink-0 px-3.5 py-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
-          active
-            ? 'bg-ems-navy border-ems-navy text-white'
-            : 'bg-ems-bg border-ems-border text-ems-graphite hover:border-ems-navy/40'
-        }">
+        class="flex-shrink-0 px-3.5 py-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${active
+        ? 'bg-ems-navy border-ems-navy text-white'
+        : 'bg-ems-bg border-ems-border text-ems-graphite hover:border-ems-navy/40'
+      }">
         ${item.dayName}, ${item.dayNumber}/${item.monthName}
       </button>
     `;
@@ -2678,44 +2775,41 @@ function renderMapMatrix() {
           booking.type === 'bloqueio'
             ? 'bg-red-100/80 text-ems-terracotta border border-red-200 opacity-75'
             : booking.type === 'locacao'
-            ? 'bg-amber-100/80 text-amber-950 border border-amber-200 opacity-75'
-            : 'bg-slate-200/85 text-slate-700 border border-slate-300 opacity-75';
+              ? 'bg-amber-100/80 text-amber-950 border border-amber-200 opacity-75'
+              : 'bg-slate-200/85 text-slate-700 border border-slate-300 opacity-75';
       } else {
         // Visão padrão do Admin (acesso total)
         cardStyle =
           booking.type === 'bloqueio'
             ? 'bg-ems-terracotta text-white'
             : booking.type === 'locacao'
-            ? 'bg-ems-gold text-ems-graphite'
-            : 'bg-ems-navy text-white';
+              ? 'bg-ems-gold text-ems-graphite'
+              : 'bg-ems-navy text-white';
       }
 
       return `
         <td class="p-1.5">
           <button type="button" onclick="openSlotEditorModal('${booking.id}')"
-            class="w-full py-2 px-2.5 rounded-xl ${cardStyle} text-left transition-all ${
-              isLockedForProf ? 'cursor-not-allowed' : 'hover:opacity-95 cursor-pointer'
-            }">
+            class="w-full py-2 px-2.5 rounded-xl ${cardStyle} text-left transition-all ${isLockedForProf ? 'cursor-not-allowed' : 'hover:opacity-95 cursor-pointer'
+        }">
             <div class="flex items-center justify-between gap-1">
               <span class="block font-bold text-[11px] truncate">
                 ${isContinuation ? `↳ Continuação (${booking.studentName})` : booking.studentName}
               </span>
-              ${
-                isOwnClass && !isContinuation
-                  ? `<span class="flex-shrink-0 text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-ems-gold text-ems-navyDark">★ Sua aula</span>`
-                  : isLockedForProf && !isContinuation
-                  ? `<span class="flex-shrink-0 text-[10px]" title="Grade protegida">🔒</span>`
-                  : ''
-              }
+              ${isOwnClass && !isContinuation
+          ? `<span class="flex-shrink-0 text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-ems-gold text-ems-navyDark">★ Sua aula</span>`
+          : isLockedForProf && !isContinuation
+            ? `<span class="flex-shrink-0 text-[10px]" title="Grade protegida">🔒</span>`
+            : ''
+        }
             </div>
             <span class="block text-[10px] opacity-90 truncate mt-0.5">
-              ${
-                booking.type === 'bloqueio'
-                  ? 'Bloqueio Quadra'
-                  : booking.type === 'locacao'
-                  ? `Locação • ${booking.durationMinutes || 60}m`
-                  : `Prof. ${booking.professor} • ${booking.durationMinutes || 45}m`
-              }
+              ${booking.type === 'bloqueio'
+          ? 'Bloqueio Quadra'
+          : booking.type === 'locacao'
+            ? `Locação • ${booking.durationMinutes || 60}m`
+            : `Prof. ${booking.professor} • ${booking.durationMinutes || 45}m`
+        }
             </span>
           </button>
         </td>
@@ -2842,8 +2936,8 @@ function saveSlotFromEditor() {
   const professor = isProf
     ? loggedProfName
     : (type === 'locacao' || type === 'bloqueio')
-    ? ''
-    : document.getElementById('editor-professor').value;
+      ? ''
+      : document.getElementById('editor-professor').value;
   const studentName = document.getElementById('editor-student').value.trim() ||
     (type === 'bloqueio' ? 'Manutenção / Bloqueio Interno' : 'Aluno Recepção');
 
@@ -2853,6 +2947,30 @@ function saveSlotFromEditor() {
     type === 'bloqueio' || rawPrice === ''
       ? 0
       : Math.max(0, Math.round((Number(rawPrice) || 0) * 100) / 100);
+
+  const newCoveredSlots = getCoveredSlots30(time, durationMinutes);
+  const courtConflict = liveBookings.find(item =>
+    item.id !== state.editingBookingId &&
+    item.dateKey === day.dateKey &&
+    item.courtId === courtId &&
+    getCoveredSlots30(item.time, item.durationMinutes || 45).some(s => newCoveredSlots.includes(s))
+  );
+  if (courtConflict) {
+    showToast(`Conflito de horário: esta quadra já está ocupada às ${courtConflict.time} (${courtConflict.studentName}).`, 'error');
+    return;
+  }
+  if (professor) {
+    const profConflict = liveBookings.find(item =>
+      item.id !== state.editingBookingId &&
+      item.dateKey === day.dateKey &&
+      item.professor === professor &&
+      getCoveredSlots30(item.time, item.durationMinutes || 45).some(s => newCoveredSlots.includes(s))
+    );
+    if (profConflict) {
+      showToast(`Conflito de professor: ${professor} já tem aula às ${profConflict.time} (${profConflict.studentName}).`, 'error');
+      return;
+    }
+  }
 
   if (state.editingBookingId) {
     const b = liveBookings.find(item => item.id === state.editingBookingId);
@@ -3371,18 +3489,18 @@ function renderProfessorBlocksGrid() {
     <tr class="bg-ems-bg border-b border-ems-border text-xs font-bold uppercase tracking-wider text-ems-navy">
       <th class="py-3 px-3.5 w-24 sticky left-0 bg-ems-bg z-10 border-r border-ems-border">Horário</th>
       ${WEEKDAYS_CONFIG.map(day => {
-        const isClosedDay = day.key === '0';
-        if (isClosedDay) {
-          return `
+    const isClosedDay = day.key === '0';
+    if (isClosedDay) {
+      return `
             <th class="py-3 px-2.5 text-center text-ems-muted font-semibold">
               <span class="block">${day.label}</span>
               <span class="block text-[9px] font-normal">Fechado</span>
             </th>
           `;
-        }
-        return `
+    }
+    return `
           <th class="py-2.5 px-2 text-center">
-            <button type="button" onclick="toggleProfessorWeekdayColumn('${profName}', '${day.key}')"
+            <button type="button" onclick="toggleProfessorWeekdayColumn(${jsArg(profName)}, '${day.key}')"
               title="Clique para bloquear ou liberar toda a ${day.label}"
               class="w-full py-1 px-2 rounded-lg hover:bg-ems-navy/10 transition-colors cursor-pointer">
               <span class="block text-ems-navy">${day.label}</span>
@@ -3390,7 +3508,7 @@ function renderProfessorBlocksGrid() {
             </button>
           </th>
         `;
-      }).join('')}
+  }).join('')}
     </tr>
   `;
 
@@ -3413,12 +3531,11 @@ function renderProfessorBlocksGrid() {
 
       return `
         <td class="p-1">
-          <button type="button" onclick="toggleProfessorIndividualBlock('${profName}', '${day.key}', '${slot}')"
-            class="w-full py-2 px-2 rounded-lg border text-center transition-all cursor-pointer ${
-              isBlocked
-                ? 'bg-ems-terracotta border-ems-terracotta text-white font-bold shadow-2xs'
-                : 'bg-emerald-50/50 border-dashed border-emerald-300/80 hover:bg-emerald-50 text-emerald-800 font-semibold'
-            }">
+          <button type="button" onclick="toggleProfessorIndividualBlock(${jsArg(profName)}, '${day.key}', '${slot}')"
+            class="w-full py-2 px-2 rounded-lg border text-center transition-all cursor-pointer ${isBlocked
+          ? 'bg-ems-terracotta border-ems-terracotta text-white font-bold shadow-sm'
+          : 'bg-emerald-50/50 border-dashed border-emerald-300/80 hover:bg-emerald-50 text-emerald-800 font-semibold'
+        }">
             <span class="block text-[10px] leading-tight">
               ${isBlocked ? 'Bloqueado' : 'Livre'}
             </span>
@@ -3492,46 +3609,7 @@ function toggleProfessorWeekdayColumn(profName, weekdayKey) {
 
 function applyProfessorBulkBlock(period) {
   const profName = getAuthorizedBlockProfessorName();
-  if (!professorBlocks[profName]) professorBlocks[profName] = {};
-  if (!professorBlocks[profName][weekdayKey]) professorBlocks[profName][weekdayKey] = [];
-
-  const arr = professorBlocks[profName][weekdayKey];
-  const idx = arr.indexOf(slot);
-  if (idx >= 0) {
-    arr.splice(idx, 1);
-  } else {
-    arr.push(slot);
-  }
-
-  persistState();
-  renderProfessorBlocksGrid();
-  renderBookingProfessors();
-  const dayInfo = WEEKDAYS_CONFIG.find(d => d.key === weekdayKey);
-  showToast(`${profName} (${dayInfo ? dayInfo.label : ''} • ${slot}) atualizado.`);
-}
-
-function toggleProfessorWeekdayColumn(profName, weekdayKey) {
-  if (weekdayKey === '0') return;
-  if (!professorBlocks[profName]) professorBlocks[profName] = {};
-  const openSlots = TIME_SLOTS_30.filter(s => isClubOpenAtWeekdaySlot(weekdayKey, s));
-  const current = professorBlocks[profName][weekdayKey] || [];
-  const allBlocked = openSlots.every(s => current.includes(s));
-
-  professorBlocks[profName][weekdayKey] = allBlocked ? [] : [...openSlots];
-
-  persistState();
-  renderProfessorBlocksGrid();
-  renderBookingProfessors();
-  const dayInfo = WEEKDAYS_CONFIG.find(d => d.key === weekdayKey);
-  showToast(
-    allBlocked
-      ? `${dayInfo ? dayInfo.label : 'Dia'} liberado para ${profName}.`
-      : `${dayInfo ? dayInfo.label : 'Dia'} bloqueado para ${profName} (quadras seguem livres).`
-  );
-}
-
-function applyProfessorBulkBlock(period) {
-  const profName = document.getElementById('prof-block-selector').value;
+  if (!profName) return;
   if (!professorBlocks[profName]) professorBlocks[profName] = {};
 
   if (period === 'clear') {
@@ -3617,6 +3695,38 @@ window.addEventListener('DOMContentLoaded', async () => {
   updateSummaryAndInstallments();
   renderProfessorsCatalog();
   setupInputListeners();
+  setupModalAccessibility();
   updatePendingBadges();
   restoreSavedUserSession();
 });
+
+function setupModalAccessibility() {
+  const modalClosers = [
+    ['login-modal', closeLoginModal],
+    ['reschedule-modal', closeRescheduleModal],
+    ['slot-editor-modal', closeSlotEditorModal],
+    ['professor-modal', closeProfessorModal],
+    ['receipt-modal', closeReceiptModal],
+    ['edit-professor-modal', closeEditProfessorModal]
+  ];
+
+  modalClosers.forEach(([id, closeFn]) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('click', (e) => {
+      if (e.target === el) closeFn();
+    });
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    for (let i = modalClosers.length - 1; i >= 0; i--) {
+      const [id, closeFn] = modalClosers[i];
+      const el = document.getElementById(id);
+      if (el && !el.classList.contains('hidden')) {
+        closeFn();
+        break;
+      }
+    }
+  });
+}

@@ -11,6 +11,7 @@ tailwind.config = {
           navy: '#0F3D5E',
           navyDark: '#09283F',
           gold: '#C99E28',
+          goldText: '#8A6708',
           goldLight: '#FBF6E8',
           terracotta: '#C83E2B',
           terracottaLight: '#FDF0EE',
@@ -96,7 +97,7 @@ function handleLogoImageFallback(imgEl) {
   if (!imgEl) return;
   if (!imgEl.dataset.triedJpg) {
     imgEl.dataset.triedJpg = 'true';
-    imgEl.src = 'images_2.jfif';
+    imgEl.src = 'images/Logo_EMS.jpg';
     return;
   }
   imgEl.classList.add('hidden');
