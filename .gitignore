@@ -1,0 +1,14 @@
+# Dependências Node
+node_modules/
+npm-debug.log*
+
+# Arquivos temporários do SQLite (mantendo ems.db versionado)
+*.db-wal
+*.db-shm
+*.db-journal
+
+# Variáveis de ambiente e arquivos de sistema
+.env
+.env.*
+.DS_Store
+Thumbs.db

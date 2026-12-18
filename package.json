@@ -1,0 +1,14 @@
+{
+  "name": "site-ems",
+  "version": "1.0.0",
+  "description": "EMS — Escola Mineira de Squash | Agendamento & Controle com banco SQLite",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch-path=server.js --watch-path=db.js server.js",
+    "db:init": "node db.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}

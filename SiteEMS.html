@@ -1,0 +1,1628 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EMS — Escola Mineira de Squash | Agendamento & Controle</title>
+  <!-- Fontes: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+    rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="config.js"></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body class="min-h-screen flex flex-col justify-between selection:bg-ems-navy selection:text-white pb-20 lg:pb-0">
+
+  <!-- Toast de Notificação (Substitui alert) -->
+  <div id="toast"
+    class="fixed bottom-20 lg:bottom-6 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+    <div
+      class="bg-ems-graphite text-white px-4 py-3 rounded-xl shadow-xl flex items-center gap-3 text-sm font-medium border border-white/10">
+      <span id="toast-icon" class="w-2.5 h-2.5 rounded-full bg-ems-gold flex-shrink-0"></span>
+      <span id="toast-message">Notificação</span>
+    </div>
+  </div>
+
+  <!-- CABEÇALHO FIXO MINIMALISTA -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-ems-border">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-3">
+      <!-- Logotipo Oficial EMS em PNG -->
+      <button type="button" onclick="goHomeTop()"
+        class="flex items-center gap-3 group focus:outline-none text-left cursor-pointer">
+        <div
+          class="w-14 h-14 flex-shrink-0 transition-transform duration-300 group-hover:scale-105 flex items-center justify-center">
+          <img id="ems-logo-img" src="images/Logo_EMS.png" alt="Logotipo Escola Mineira de Squash"
+            class="w-full h-full object-contain bg-transparent" />
+        </div>
+        <div class="hidden sm:block">
+          <span class="font-display font-bold text-base tracking-tight text-ems-navy block leading-tight">
+            Escola Mineira de Squash
+          </span>
+          <span class="text-[11px] text-ems-muted font-medium tracking-wide uppercase">
+            São Bento • Belo Horizonte
+          </span>
+        </div>
+      </button>
+
+      <!-- Navegação Principal por Abas -->
+      <nav
+        class="flex items-center gap-1 sm:gap-2 bg-ems-bg p-1 rounded-xl border border-ems-border overflow-x-auto no-scrollbar">
+        <button type="button" id="nav-tab-inicio" onclick="switchMainTab('inicio')"
+          class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-ems-navy shadow-xs whitespace-nowrap cursor-pointer">
+          Início & Reservas
+        </button>
+        <button type="button" id="nav-tab-professores" onclick="switchMainTab('professores')"
+          class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all text-ems-muted hover:text-ems-graphite whitespace-nowrap cursor-pointer">
+          Professores
+        </button>
+        <!-- Aba Exclusiva do Aluno Logado -->
+        <button type="button" id="nav-tab-minhas-aulas" onclick="switchMainTab('minhas-aulas')"
+          class="hidden px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all text-ems-muted hover:text-ems-graphite whitespace-nowrap cursor-pointer items-center gap-1.5">
+          <span>Minhas Aulas</span>
+          <span id="badge-pending-student" class="hidden w-2 h-2 rounded-full bg-amber-500"></span>
+        </button>
+        <!-- Aba Exclusiva da Equipe / Admin Logado -->
+        <button type="button" id="nav-tab-mapa" onclick="switchMainTab('mapa')"
+          class="hidden px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all text-ems-muted hover:text-ems-graphite whitespace-nowrap cursor-pointer items-center gap-1.5">
+          <span>Controle de Mapa</span>
+          <span id="badge-pending-admin"
+            class="hidden px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-ems-terracotta text-white">0</span>
+        </button>
+        <!-- Aba Exclusiva do Admin Logado -->
+        <button type="button" id="nav-tab-admin-professores" onclick="switchMainTab('admin-professores')"
+          class="hidden px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all text-ems-muted hover:text-ems-graphite whitespace-nowrap cursor-pointer items-center gap-1.5">
+          <span>Gerenciar Professores</span>
+        </button>
+      </nav>
+
+      <!-- Botão Área de Login / Usuário Logado -->
+      <div class="flex items-center gap-2">
+        <button type="button" id="btn-header-login" onclick="openLoginModal('student')"
+          class="inline-flex items-center gap-2 bg-ems-navy hover:bg-ems-navyDark text-white text-xs sm:text-sm font-semibold px-3.5 py-2.5 rounded-xl transition-all shadow-xs cursor-pointer whitespace-nowrap">
+          <svg class="w-4 h-4 text-ems-gold" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
+          </svg>
+          <span>Área de Login</span>
+        </button>
+
+        <div id="logged-user-pill"
+          class="hidden items-center gap-2 bg-ems-goldLight border border-ems-gold/40 px-3 py-1.5 rounded-xl">
+          <div class="text-right hidden md:block">
+            <span id="logged-user-name" class="block text-xs font-bold text-ems-navy leading-tight">Usuário</span>
+            <span id="logged-user-role" class="block text-[10px] text-ems-muted uppercase tracking-wider">Perfil</span>
+          </div>
+          <button type="button" onclick="logoutUser()" title="Sair da conta"
+            class="text-xs font-semibold text-ems-terracotta hover:underline px-1.5 py-1 cursor-pointer">
+            Sair
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow">
+    <!-- ===================================================================== -->
+    <!-- ABA 1: INÍCIO (BOAS-VINDAS + ESPAÇO + AGENDAMENTO + PAGAMENTO)        -->
+    <!-- ===================================================================== -->
+    <div id="view-inicio" class="animate-fade-up">
+      <!-- Hero Acolhedor & Informações do Clube -->
+      <section class="bg-white border-b border-ems-border">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+            <div class="lg:col-span-7 space-y-6">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <span
+                  class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-ems-goldLight border border-ems-gold/30 text-ems-navy text-xs font-bold">
+                  <span class="w-2 h-2 rounded-full bg-ems-terracotta"></span>
+                  Tradição desde 2003 • São Bento, BH
+                </span>
+                <span
+                  class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200/70 text-emerald-800 text-xs font-semibold">
+                  5,0 ★ no Google (33 avaliações)
+                </span>
+                <span
+                  class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-ems-bg border border-ems-border text-ems-graphite text-xs font-medium">
+                  Parceiro Wellhub
+                </span>
+              </div>
+
+              <h1
+                class="font-display font-extrabold text-3xl sm:text-5xl text-ems-graphite tracking-tight leading-[1.12]">
+                Sua casa do squash em Belo Horizonte, com técnica e acolhimento.
+              </h1>
+
+              <p class="text-base sm:text-lg text-ems-muted leading-relaxed">
+                Seja você iniciante dando as primeiras raquetadas ou jogador de torneio buscando alta performance, a
+                <strong class="text-ems-graphite">Escola Mineira de Squash</strong> oferece 4 quadras oficiais padrão
+                WSF, metodologia estruturada e agendamento direto online.
+              </p>
+
+              <div class="flex flex-wrap items-center gap-3 pt-1">
+                <button type="button" onclick="scrollToBooking()"
+                  class="inline-flex items-center gap-2.5 bg-ems-navy hover:bg-ems-navyDark text-white font-semibold text-sm sm:text-base px-6 py-3.5 rounded-xl transition-all shadow-soft cursor-pointer">
+                  <span>Reservar Horário Agora</span>
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 13.5 12 21m0 0-7.5-7.5M12 21V3" />
+                  </svg>
+                </button>
+                <button type="button" onclick="switchMainTab('professores')"
+                  class="inline-flex items-center gap-2 bg-white hover:bg-ems-bg text-ems-graphite border border-ems-border font-semibold text-sm sm:text-base px-5 py-3.5 rounded-xl transition-all cursor-pointer">
+                  <span>Conhecer Professores</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Cartão de Informações do Estabelecimento -->
+            <div class="lg:col-span-5">
+              <div class="bg-ems-bg rounded-3xl border border-ems-border p-6 sm:p-7 space-y-5 shadow-soft">
+                <div class="flex items-center justify-between border-b border-ems-border pb-4">
+                  <div>
+                    <span class="text-[11px] font-bold uppercase tracking-widest text-ems-terracotta">Onde
+                      Estamos</span>
+                    <h2 class="font-display font-bold text-lg text-ems-graphite mt-0.5">Unidade São Bento</h2>
+                  </div>
+                  <span
+                    class="px-2.5 py-1 rounded-lg bg-white border border-ems-border text-xs font-bold text-ems-navy">
+                    4 Quadras WSF
+                  </span>
+                </div>
+
+                <div class="space-y-4 text-sm">
+                  <div class="flex items-start gap-3">
+                    <div
+                      class="w-9 h-9 rounded-xl bg-white border border-ems-border flex items-center justify-center text-ems-navy flex-shrink-0">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                          d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                          d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" />
+                      </svg>
+                    </div>
+                    <div>
+                      <span class="block text-xs font-semibold text-ems-muted uppercase">Endereço</span>
+                      <p class="font-medium text-ems-graphite leading-snug mt-0.5">
+                        Rua Yvon Magalhães Pinto, 393 — São Bento, Belo Horizonte - MG, 30350-560
+                      </p>
+                      <a href="https://www.google.com/maps/search/?api=1&query=Rua+Yvon+Magalhaes+Pinto+393+Sao+Bento+Belo+Horizonte"
+                        target="_blank" rel="noopener noreferrer"
+                        class="inline-flex items-center gap-1 text-xs font-semibold text-ems-navy hover:underline mt-1">
+                        Abrir no Google Maps →
+                      </a>
+                    </div>
+                  </div>
+
+                  <div class="flex items-start gap-3">
+                    <div
+                      class="w-9 h-9 rounded-xl bg-white border border-ems-border flex items-center justify-center text-ems-navy flex-shrink-0">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                          d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                      </svg>
+                    </div>
+                    <div>
+                      <span class="block text-xs font-semibold text-ems-muted uppercase">Funcionamento</span>
+                      <p class="font-medium text-ems-graphite mt-0.5">Seg a Sex: 07h às 22h</p>
+                      <p class="text-xs text-ems-muted">Sáb: 09h às 14h • Dom: Fechado</p>
+                    </div>
+                  </div>
+
+                  <div class="flex items-start gap-3">
+                    <div
+                      class="w-9 h-9 rounded-xl bg-white border border-ems-border flex items-center justify-center text-ems-navy flex-shrink-0">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                          d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 0 0 2.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 0 1-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 0 0-1.091-.852H4.5A2.25 2.25 0 0 0 2.25 4.5v2.25Z" />
+                      </svg>
+                    </div>
+                    <div class="flex-grow">
+                      <span class="block text-xs font-semibold text-ems-muted uppercase">Contato & Redes</span>
+                      <div class="flex flex-wrap items-center gap-3 mt-0.5">
+                        <a href="https://wa.me/5531993994806" target="_blank" rel="noopener noreferrer"
+                          class="font-semibold text-ems-graphite hover:text-ems-navy">
+                          (31) 99399-4806
+                        </a>
+                        <span class="text-ems-border">•</span>
+                        <a href="https://www.instagram.com/emsquash_/" target="_blank" rel="noopener noreferrer"
+                          class="font-semibold text-ems-terracotta hover:underline">
+                          @emsquash_
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Galeria Minimalista do Espaço -->
+      <section class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-12">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between mb-6 gap-2">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-ems-gold">Estrutura</span>
+            <h2 class="font-display font-bold text-xl sm:text-2xl text-ems-graphite mt-0.5">
+              Nosso Espaço no São Bento
+            </h2>
+          </div>
+          <p class="text-xs text-ems-muted">4 quadras oficiais padrão WSF em alvenaria • Piso flutuante profissional</p>
+        </div>
+
+        <div id="space-gallery-grid" class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <!-- Cards da Galeria renderizados via JS -->
+        </div>
+        <input type="file" id="gallery-photo-input" accept="image/*" class="hidden"
+          onchange="handleGalleryPhotoUpload(event)" />
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- FLUXO SEQUENCIAL DE AGENDAMENTO E PAGAMENTO                         -->
+      <!-- =================================================================== -->
+      <div id="booking-section" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16 scroll-mt-20">
+        <div class="mb-10">
+          <span class="inline-block text-xs font-bold uppercase tracking-widest text-ems-terracotta mb-1">
+            Agendamento Direto Online
+          </span>
+          <h2 class="font-display font-extrabold text-2xl sm:text-4xl text-ems-graphite">
+            Reserve sua aula ou horário de quadra
+          </h2>
+          <p class="text-sm text-ems-muted mt-1.5">
+            Selecione a modalidade, a duração, o melhor horário disponível e finalize o pagamento virtualmente.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <!-- COLUNA ESQUERDA: PASSOS 01 A 05 -->
+          <div class="lg:col-span-8 space-y-8">
+
+            <!-- PASSO 01: TIPO DE LOCAÇÃO + FREQUÊNCIA + PACOTE -->
+            <div class="bg-white rounded-3xl border border-ems-border p-6 sm:p-8 shadow-soft space-y-6">
+              <div>
+                <span class="text-xs font-bold uppercase tracking-widest text-ems-terracotta">Passo 01</span>
+                <h3 class="font-display font-bold text-xl text-ems-graphite mt-0.5">Tipo de locação</h3>
+              </div>
+
+              <div id="booking-types-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                <!-- Tipos renderizados via JS -->
+              </div>
+
+              <!-- Sub-seletor de Frequência Semanal (Apenas para Aulas) -->
+              <div id="class-frequency-wrapper"
+                class="bg-ems-bg rounded-2xl border border-ems-border p-4 sm:p-5 space-y-5">
+                <div class="space-y-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <span class="block text-xs font-bold uppercase tracking-wider text-ems-graphite">Frequência
+                        semanal</span>
+                      <span class="text-[11px] text-ems-muted">Quanto mais vezes por semana, menor o valor da
+                        hora/aula</span>
+                    </div>
+                    <span id="dupla-price-note"
+                      class="hidden text-[11px] font-semibold text-ems-navy bg-ems-goldLight border border-ems-gold/30 px-2.5 py-0.5 rounded-full">
+                      Valores individuais por aluno
+                    </span>
+                  </div>
+                  <div id="class-frequency-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
+                    <!-- Frequências renderizadas via JS -->
+                  </div>
+                </div>
+
+                <!-- Nova Seção: Período do Pacote (Mensal, Trimestral, Semestral, Anual) -->
+                <div id="plan-period-wrapper" class="hidden pt-4 border-t border-ems-border space-y-3">
+                  <div>
+                    <span class="block text-xs font-bold uppercase tracking-wider text-ems-navy">
+                      Período do Pacote & Desconto na Hora/Aula
+                    </span>
+                    <span class="text-[11px] text-ems-muted">
+                      Planos mais longos reduzem o custo da hora/aula e liberam parcelamento sem juros no cartão
+                    </span>
+                  </div>
+                  <div id="plan-period-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                    <!-- Pacotes renderizados via JS -->
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- PASSO 02: DURAÇÃO -->
+            <div class="bg-white rounded-3xl border border-ems-border p-6 sm:p-8 shadow-soft space-y-5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span class="text-xs font-bold uppercase tracking-widest text-ems-terracotta">Passo 02</span>
+                  <h3 class="font-display font-bold text-xl text-ems-graphite mt-0.5">Duração da sessão</h3>
+                </div>
+                <span id="duration-pricing-badge"
+                  class="hidden text-xs font-bold text-amber-900 bg-amber-100 border border-amber-300 px-3 py-1 rounded-full">
+                  ★ Tabela diferenciada: Yuri Franca
+                </span>
+              </div>
+
+              <div id="durations-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                <!-- Durações renderizadas via JS -->
+              </div>
+            </div>
+
+            <!-- PASSO 03: DATA E HORÁRIO (SEM DISTINÇÃO DE QUADRA PARA ALUNOS) -->
+            <div class="bg-white rounded-3xl border border-ems-border p-6 sm:p-8 shadow-soft space-y-6">
+              <div class="flex flex-wrap items-end justify-between gap-2">
+                <div>
+                  <span class="text-xs font-bold uppercase tracking-widest text-ems-terracotta">Passo 03</span>
+                  <h3 class="font-display font-bold text-xl text-ems-graphite mt-0.5">Data e horário</h3>
+                </div>
+                <div class="flex items-center gap-2 text-xs">
+                  <span class="px-2.5 py-1 rounded-lg bg-ems-bg border border-ems-border text-ems-muted font-medium">
+                    Diurno: 07h–18h
+                  </span>
+                  <span
+                    class="px-2.5 py-1 rounded-lg bg-ems-navy/5 border border-ems-navy/15 text-ems-navy font-medium">
+                    Noturno: 18h–22h
+                  </span>
+                </div>
+              </div>
+
+              <!-- Seletor Horizontal de Dias -->
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-ems-muted mb-2.5">
+                  Escolha o dia
+                </label>
+                <div id="date-selector" class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1">
+                  <!-- Datas renderizadas via JS -->
+                </div>
+              </div>
+
+              <div class="border-t border-ems-border"></div>
+
+              <!-- Grade de Horários (30 em 30 min) -->
+              <div>
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <span class="text-xs font-semibold uppercase tracking-wider text-ems-muted">
+                    Horários disponíveis para <strong id="selected-date-label" class="text-ems-navy"></strong>
+                  </span>
+                  <span id="available-courts-pill"
+                    class="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2.5 py-1 rounded-full">
+                    4 de 4 quadras livres
+                  </span>
+                </div>
+
+                <div id="time-slots-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2.5">
+                  <!-- Horários renderizados via JS -->
+                </div>
+              </div>
+            </div>
+
+            <!-- PASSO 04: PROFESSOR DISPONÍVEL (APENAS SE ESCOLHER AULA) -->
+            <div id="step-professor-card"
+              class="bg-white rounded-3xl border border-ems-border p-6 sm:p-8 shadow-soft space-y-5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span class="text-xs font-bold uppercase tracking-widest text-ems-terracotta">Passo 04</span>
+                  <h3 class="font-display font-bold text-xl text-ems-graphite mt-0.5">Escolha o professor</h3>
+                </div>
+                <span id="prof-availability-subtitle" class="text-xs font-medium text-ems-muted">
+                  Exibindo apenas professores disponíveis no horário
+                </span>
+              </div>
+
+              <div id="professors-booking-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <!-- Professores disponíveis no horário renderizados via JS -->
+              </div>
+            </div>
+
+            <!-- PASSO 05: IDENTIFICAÇÃO E PAGAMENTO VIRTUAL -->
+            <div id="step-payment-card"
+              class="bg-white rounded-3xl border border-ems-border p-6 sm:p-8 shadow-soft space-y-6">
+              <div>
+                <span class="text-xs font-bold uppercase tracking-widest text-ems-terracotta">Passo 05</span>
+                <h3 class="font-display font-bold text-xl text-ems-graphite mt-0.5">Seus dados e pagamento</h3>
+              </div>
+
+              <!-- Dados do Aluno -->
+              <div class="space-y-4">
+                <div>
+                  <label for="student-name" class="block text-xs font-semibold text-ems-graphite mb-1.5">Nome completo
+                    *</label>
+                  <input type="text" id="student-name" placeholder="Ex.: Mariana Oliveira"
+                    class="w-full px-4 py-3 rounded-xl border border-ems-border text-sm focus:outline-none focus:border-ems-navy focus:ring-2 focus:ring-ems-navy/10" />
+                  <p id="err-name" class="hidden text-xs text-ems-terracotta mt-1">Informe seu nome completo.</p>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label for="student-phone" class="block text-xs font-semibold text-ems-graphite mb-1.5">WhatsApp
+                      *</label>
+                    <input type="tel" id="student-phone" placeholder="(31) 99999-9999" maxlength="15"
+                      class="w-full px-4 py-3 rounded-xl border border-ems-border text-sm focus:outline-none focus:border-ems-navy focus:ring-2 focus:ring-ems-navy/10" />
+                    <p id="err-phone" class="hidden text-xs text-ems-terracotta mt-1">Informe um WhatsApp válido com
+                      DDD.</p>
+                  </div>
+                  <div>
+                    <label for="student-email" class="block text-xs font-semibold text-ems-graphite mb-1.5">E-mail
+                      *</label>
+                    <input type="email" id="student-email" placeholder="mariana@email.com"
+                      class="w-full px-4 py-3 rounded-xl border border-ems-border text-sm focus:outline-none focus:border-ems-navy focus:ring-2 focus:ring-ems-navy/10" />
+                    <p id="err-email" class="hidden text-xs text-ems-terracotta mt-1">Informe um e-mail válido.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="border-t border-ems-border"></div>
+
+              <!-- Método de Pagamento -->
+              <div class="space-y-5">
+                <div class="grid grid-cols-2 gap-2.5 p-1.5 bg-ems-bg rounded-xl border border-ems-border">
+                  <button type="button" id="tab-pix" onclick="switchPaymentTab('pix')"
+                    class="py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-ems-navy shadow-xs cursor-pointer">
+                    Pix Instantâneo
+                  </button>
+                  <button type="button" id="tab-card" onclick="switchPaymentTab('card')"
+                    class="py-2.5 px-3 rounded-lg text-xs sm:text-sm font-medium transition-all text-ems-muted hover:text-ems-graphite cursor-pointer">
+                    Cartão de Crédito
+                  </button>
+                </div>
+
+                <!-- Painel PIX -->
+                <div id="panel-pix"
+                  class="flex flex-col sm:flex-row items-center gap-5 p-5 rounded-2xl bg-ems-bg border border-ems-border">
+                  <div
+                    class="w-32 h-32 bg-white p-2.5 rounded-xl border border-ems-border flex-shrink-0 flex items-center justify-center">
+                    <svg viewBox="0 0 100 100" class="w-full h-full text-ems-navy">
+                      <rect x="6" y="6" width="26" height="26" rx="4" fill="none" stroke="currentColor"
+                        stroke-width="6" />
+                      <rect x="14" y="14" width="10" height="10" rx="1.5" fill="currentColor" />
+                      <rect x="68" y="6" width="26" height="26" rx="4" fill="none" stroke="currentColor"
+                        stroke-width="6" />
+                      <rect x="76" y="14" width="10" height="10" rx="1.5" fill="currentColor" />
+                      <rect x="6" y="68" width="26" height="26" rx="4" fill="none" stroke="currentColor"
+                        stroke-width="6" />
+                      <rect x="14" y="76" width="10" height="10" rx="1.5" fill="currentColor" />
+                      <rect x="44" y="44" width="12" height="12" rx="2" fill="#C99E28" />
+                      <rect x="42" y="10" width="6" height="16" fill="currentColor" />
+                      <rect x="54" y="16" width="6" height="10" fill="currentColor" />
+                      <rect x="10" y="44" width="16" height="6" fill="currentColor" />
+                      <rect x="68" y="44" width="22" height="6" fill="currentColor" />
+                      <rect x="44" y="68" width="6" height="22" fill="currentColor" />
+                      <rect x="64" y="70" width="14" height="6" fill="currentColor" />
+                      <rect x="84" y="66" width="8" height="24" fill="currentColor" />
+                    </svg>
+                  </div>
+                  <div class="space-y-2.5 text-center sm:text-left flex-grow min-w-0 w-full">
+                    <span
+                      class="inline-block text-[11px] font-bold text-ems-navy bg-ems-goldLight px-2.5 py-0.5 rounded-md">
+                      Confirmação imediata na agenda
+                    </span>
+                    <p class="text-xs sm:text-sm text-ems-graphite leading-relaxed">
+                      Escaneie o QR Code ou copie o código <strong>Pix Copia e Cola</strong> da Escola Mineira de
+                      Squash:
+                    </p>
+                    <div class="flex items-center gap-2">
+                      <input type="text" id="pix-code-input" readonly
+                        value="00020126580014BR.GOV.BCB.PIX0136financeiro@escolamineiradesquash.com.br5204000053039865802BR5924ESCOLA MINEIRA DE SQUASH6014BELO HORIZONTE62070503EMS6304B19F"
+                        class="w-full bg-white border border-ems-border rounded-lg px-3 py-2 text-xs text-ems-muted font-mono truncate focus:outline-none" />
+                      <button type="button" onclick="copyPixCode()"
+                        class="flex-shrink-0 bg-ems-navy hover:bg-ems-navyDark text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition-colors cursor-pointer">
+                        Copiar
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Painel Cartão de Crédito -->
+                <div id="panel-card" class="hidden space-y-4">
+                  <div
+                    class="bg-gradient-to-br from-ems-navy to-ems-navyDark text-white rounded-2xl p-5 relative overflow-hidden">
+                    <div class="flex items-center justify-between mb-5">
+                      <span class="text-[11px] font-bold tracking-widest uppercase text-ems-gold">EMS Squash Pay</span>
+                      <div class="flex -space-x-1.5">
+                        <span class="w-4 h-4 rounded-full bg-ems-terracotta"></span>
+                        <span class="w-4 h-4 rounded-full bg-ems-gold"></span>
+                      </div>
+                    </div>
+                    <div id="card-preview-number" class="font-mono text-base sm:text-lg tracking-widest mb-4">
+                      •••• •••• •••• ••••
+                    </div>
+                    <div class="flex items-end justify-between text-xs">
+                      <div>
+                        <span class="block text-white/60 text-[10px] uppercase">Titular</span>
+                        <span id="card-preview-holder" class="font-medium uppercase">NOME DO TITULAR</span>
+                      </div>
+                      <div>
+                        <span class="block text-white/60 text-[10px] uppercase">Validade</span>
+                        <span id="card-preview-expiry" class="font-mono">MM/AA</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="space-y-3">
+                    <input type="text" id="card-number" placeholder="Número do cartão (0000 0000 0000 0000)"
+                      maxlength="19"
+                      class="w-full px-4 py-3 rounded-xl border border-ems-border text-sm font-mono focus:outline-none focus:border-ems-navy" />
+                    <input type="text" id="card-holder" placeholder="Nome impresso no cartão"
+                      class="w-full px-4 py-3 rounded-xl border border-ems-border text-sm uppercase focus:outline-none focus:border-ems-navy" />
+                    <div class="grid grid-cols-3 gap-3">
+                      <input type="text" id="card-expiry" placeholder="MM/AA" maxlength="5"
+                        class="px-3 py-3 rounded-xl border border-ems-border text-sm font-mono focus:outline-none focus:border-ems-navy" />
+                      <input type="text" id="card-cvv" placeholder="CVV" maxlength="4"
+                        class="px-3 py-3 rounded-xl border border-ems-border text-sm font-mono focus:outline-none focus:border-ems-navy" />
+                      <select id="card-installments"
+                        class="px-2.5 py-3 rounded-xl border border-ems-border text-xs sm:text-sm bg-white focus:outline-none focus:border-ems-navy"></select>
+                    </div>
+                    <p id="card-installments-note" class="text-[11px] text-ems-muted"></p>
+                    <p id="err-card" class="hidden text-xs text-ems-terracotta">Preencha os dados do cartão
+                      corretamente.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- COLUNA DIREITA: RESUMO FIXO DA RESERVA -->
+          <aside class="lg:col-span-4 lg:sticky lg:top-24">
+            <div class="bg-white rounded-3xl border border-ems-border p-6 shadow-soft space-y-5">
+              <div class="flex items-center justify-between pb-3.5 border-b border-ems-border">
+                <h3 class="font-display font-bold text-base text-ems-graphite">Resumo da Reserva</h3>
+                <span class="w-2.5 h-2.5 rounded-full bg-ems-gold"></span>
+              </div>
+
+              <dl class="space-y-3 text-xs sm:text-sm">
+                <div class="flex justify-between gap-3">
+                  <dt class="text-ems-muted">Modalidade</dt>
+                  <dd id="sum-type" class="font-semibold text-ems-graphite text-right">—</dd>
+                </div>
+                <div id="sum-freq-row" class="flex justify-between gap-3">
+                  <dt class="text-ems-muted">Frequência</dt>
+                  <dd id="sum-freq" class="font-medium text-ems-graphite text-right">—</dd>
+                </div>
+                <div id="sum-plan-row" class="hidden flex justify-between gap-3">
+                  <dt class="text-ems-muted">Pacote</dt>
+                  <dd id="sum-plan" class="font-semibold text-ems-navy text-right">—</dd>
+                </div>
+                <div class="flex justify-between gap-3">
+                  <dt class="text-ems-muted">Duração</dt>
+                  <dd id="sum-duration" class="font-medium text-ems-graphite text-right">—</dd>
+                </div>
+                <div class="flex justify-between gap-3">
+                  <dt class="text-ems-muted">Data e Horário</dt>
+                  <dd id="sum-datetime" class="font-semibold text-ems-navy text-right">—</dd>
+                </div>
+                <div class="flex justify-between gap-3">
+                  <dt class="text-ems-muted">Disponibilidade</dt>
+                  <dd id="sum-courts" class="font-medium text-emerald-700 text-right">—</dd>
+                </div>
+                <div id="sum-prof-row" class="flex justify-between gap-3">
+                  <dt class="text-ems-muted">Professor</dt>
+                  <dd id="sum-prof" class="font-semibold text-ems-graphite text-right">—</dd>
+                </div>
+                <div id="sum-unit-rate-row"
+                  class="hidden flex justify-between gap-3 pt-2 border-t border-ems-border/60">
+                  <dt class="text-ems-muted">Valor por aula</dt>
+                  <dd id="sum-unit-rate" class="font-semibold text-ems-graphite text-right">—</dd>
+                </div>
+                <div id="sum-savings-row" class="hidden flex justify-between gap-3">
+                  <dt class="text-emerald-700 font-medium">Economia no pacote</dt>
+                  <dd id="sum-savings" class="font-bold text-emerald-700 text-right">—</dd>
+                </div>
+              </dl>
+
+              <div class="pt-4 border-t border-ems-border flex items-baseline justify-between gap-2">
+                <div>
+                  <span class="block text-xs font-medium text-ems-muted">Total a pagar</span>
+                  <span id="sum-price-unit" class="block text-[10px] text-ems-muted mt-0.5"></span>
+                </div>
+                <span id="sum-total" class="font-display font-extrabold text-2xl text-ems-navy text-right">R$
+                  0,00</span>
+              </div>
+
+              <button type="button" id="btn-finalize-booking" onclick="finalizeBooking()"
+                class="w-full bg-ems-navy hover:bg-ems-navyDark text-white font-semibold text-sm py-4 px-5 rounded-xl transition-all shadow-soft cursor-pointer flex items-center justify-center gap-2">
+                <span id="btn-finalize-text">Confirmar e Pagar Agora</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                </svg>
+              </button>
+
+              <p class="text-[11px] text-ems-muted text-center leading-relaxed">
+                Após confirmar, você pode acompanhar ou solicitar remarcação pela <strong>Área de Login
+                  (Alunos)</strong>.
+              </p>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- ABA 2: PROFESSORES (EQUIPE COMPLETA + FOTOS + TABELA DIFERENCIADA)    -->
+    <!-- ===================================================================== -->
+    <div id="view-professores" class="hidden animate-fade-up">
+      <section class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-10">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-ems-terracotta">Equipe Técnica EMS</span>
+            <h1 class="font-display font-extrabold text-3xl sm:text-4xl text-ems-graphite mt-1">
+              Conheça nossos professores
+            </h1>
+            <p class="text-sm sm:text-base text-ems-muted mt-2 max-w-2xl">
+              Profissionais experientes, campeões estaduais e nacionais dedicados à formação de atletas e evolução
+              técnica em todas as idades e níveis.
+            </p>
+          </div>
+        </div>
+
+        <div id="professors-cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <!-- Cards dos professores renderizados via JS -->
+        </div>
+        <input type="file" id="prof-photo-input" accept="image/*" class="hidden"
+          onchange="handleProfessorPhotoUpload(event)" />
+      </section>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- ABA 3: PORTAL DO ALUNO (MINHAS AULAS + SOLICITAR REMARCAÇÃO PENDENTE)  -->
+    <!-- ===================================================================== -->
+    <div id="view-minhas-aulas" class="hidden animate-fade-up">
+      <section class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-8">
+        <div
+          class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 sm:p-8 rounded-3xl border border-ems-border shadow-soft">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-ems-gold">Portal do Aluno</span>
+            <h1 class="font-display font-extrabold text-2xl sm:text-3xl text-ems-graphite mt-0.5">
+              Minhas Aulas & Locações
+            </h1>
+            <p id="student-portal-subtitle" class="text-sm text-ems-muted mt-1">
+              Acompanhe seus horários confirmados ou envie uma solicitação de remarcação para aprovação da recepção.
+            </p>
+          </div>
+          <button type="button" onclick="switchMainTab('inicio'); scrollToBooking();"
+            class="bg-ems-navy hover:bg-ems-navyDark text-white text-xs sm:text-sm font-semibold px-5 py-3 rounded-xl transition-all cursor-pointer self-start sm:self-auto">
+            + Novo Agendamento
+          </button>
+        </div>
+
+        <!-- Aviso Permanente da Norma de Remarcação na Área do Aluno -->
+        <div class="bg-amber-50 border border-amber-300/90 rounded-2xl p-4 sm:p-5 flex items-start gap-3.5">
+          <div
+            class="w-9 h-9 rounded-xl bg-amber-100 border border-amber-300 text-amber-800 flex items-center justify-center flex-shrink-0 mt-0.5">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+            </svg>
+          </div>
+          <div class="text-xs sm:text-sm text-amber-950 space-y-1">
+            <p class="font-bold">Norma da Academia — Prazo para Remarcação (12 horas)</p>
+            <p class="text-amber-900 leading-relaxed">
+              Solicitações de remarcação só podem ser realizadas com <strong>antecedência mínima de 12 horas</strong> em
+              relação ao horário agendado da aula. Tentativas feitas com menos de 12 horas de antecedência são
+              bloqueadas automaticamente pelo sistema.
+            </p>
+          </div>
+        </div>
+
+        <div id="student-bookings-list" class="space-y-4">
+          <!-- Lista de aulas do aluno renderizada via JS -->
+        </div>
+      </section>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- ABA 4: CONTROLE DE MAPA (ADMIN & PROFESSORES — BLOCOS DE 30 MIN)      -->
+    <!-- ===================================================================== -->
+    <div id="view-mapa" class="hidden animate-fade-up">
+      <section class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-8">
+        <!-- Cabeçalho do Painel -->
+        <div
+          class="bg-white rounded-3xl border border-ems-border p-6 sm:p-8 shadow-soft flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <span
+                class="px-2.5 py-0.5 rounded-full bg-ems-navy text-white text-[10px] font-bold uppercase tracking-wider">
+                Acesso Restrito • Equipe EMS
+              </span>
+              <span id="map-logged-badge" class="text-xs font-semibold text-ems-muted"></span>
+            </div>
+            <h1 class="font-display font-extrabold text-2xl sm:text-3xl text-ems-graphite mt-1.5">
+              Controle de Mapa — 4 Quadras WSF
+            </h1>
+            <p class="text-xs sm:text-sm text-ems-muted mt-1">
+              Grade dividida de 30 em 30 minutos • Sincronizada automaticamente com o agendamento público dos alunos.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btn-map-scroll-finance" onclick="scrollToAdminFinance()"
+              class="hidden bg-ems-goldLight hover:bg-amber-100 text-ems-navy border border-ems-gold/50 text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl transition-all cursor-pointer">
+              Financeiro & Exportação
+            </button>
+            <button type="button" id="btn-map-new-slot" onclick="openSlotEditorModal(null)"
+              class="bg-ems-navy hover:bg-ems-navyDark text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl transition-all cursor-pointer">
+              + Lançar Horário / Mensalista
+            </button>
+          </div>
+        </div>
+
+        <!-- Faixa de Destaque Exclusiva quando um Professor está Logado -->
+        <div id="prof-map-highlight-banner"
+          class="hidden bg-ems-goldLight border border-ems-gold/60 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <span
+              class="w-9 h-9 rounded-xl bg-ems-navy text-ems-gold font-display font-extrabold text-sm flex items-center justify-center flex-shrink-0">
+              ★
+            </span>
+            <div>
+              <p id="prof-map-highlight-title" class="font-display font-bold text-sm text-ems-navy">
+                Visualizando sua grade individual
+              </p>
+              <p class="text-xs text-ems-graphite/80">
+                Suas aulas estão destacadas em <strong>azul-marinho e dourado</strong>. Você pode lançar ou editar
+                apenas os seus próprios horários; grades de outros professores e bloqueios da recepção ficam protegidos.
+              </p>
+            </div>
+          </div>
+          <span id="prof-map-day-count"
+            class="text-xs font-bold px-3 py-1.5 rounded-xl bg-white border border-ems-gold/50 text-ems-navy self-start sm:self-center whitespace-nowrap">
+            0 aulas no dia
+          </span>
+        </div>
+
+        <!-- Solicitações de Remarcação Pendentes (Aprovação Exclusiva do Admin) -->
+        <div id="admin-reschedule-panel" class="hidden bg-amber-50 border border-amber-300 rounded-3xl p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="w-3 h-3 rounded-full bg-amber-500 animate-pulse"></span>
+              <h2 class="font-display font-bold text-base sm:text-lg text-amber-950">
+                Solicitações de Remarcação Pendentes (<span id="pending-req-count">0</span>)
+              </h2>
+            </div>
+            <span class="text-xs text-amber-800 font-medium">Aguardando aprovação administrativa</span>
+          </div>
+          <div id="admin-reschedule-list" class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            <!-- Cards de solicitação renderizados via JS -->
+          </div>
+        </div>
+
+        <!-- Seletor de Data do Mapa + Filtros -->
+        <div class="bg-white rounded-3xl border border-ems-border p-5 sm:p-6 shadow-soft space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-ems-muted">Data do Mapa</span>
+            <div class="flex flex-wrap items-center gap-3 text-[11px] text-ems-muted">
+              <span class="flex items-center gap-1.5"><span
+                  class="w-2.5 h-2.5 rounded-sm bg-emerald-50 border border-emerald-300"></span> Livre</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-ems-navy"></span>
+                Aula</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-ems-gold"></span>
+                Locação</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-ems-terracotta"></span>
+                Bloqueio Quadra</span>
+            </div>
+          </div>
+          <div id="map-date-selector" class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1">
+            <!-- Datas do mapa via JS -->
+          </div>
+        </div>
+
+        <!-- Matriz de Quadras × Horários (30 em 30 min) -->
+        <div class="bg-white rounded-3xl border border-ems-border shadow-soft overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse min-w-[740px]">
+              <thead>
+                <tr
+                  class="bg-ems-bg border-b border-ems-border text-xs font-bold uppercase tracking-wider text-ems-navy">
+                  <th class="py-3.5 px-4 w-24 sticky left-0 bg-ems-bg z-10 border-r border-ems-border">Horário</th>
+                  <th class="py-3.5 px-4">Quadra 1 (WSF)</th>
+                  <th class="py-3.5 px-4">Quadra 2 (WSF)</th>
+                  <th class="py-3.5 px-4">Quadra 3 (WSF)</th>
+                  <th class="py-3.5 px-4">Quadra 4 (WSF)</th>
+                </tr>
+              </thead>
+              <tbody id="map-matrix-body" class="divide-y divide-ems-border text-xs">
+                <!-- Linhas de 30 em 30 min renderizadas via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- SEÇÃO EXCLUSIVA DO ADMIN: FINANCEIRO & EXPORTAÇÃO                 -->
+        <!-- ================================================================= -->
+        <div id="admin-finance-panel" class="hidden bg-white rounded-3xl border border-ems-border p-6 sm:p-8 shadow-soft space-y-6 scroll-mt-24">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-ems-border pb-5">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-widest text-ems-gold">Exclusivo Administração</span>
+              <h2 class="font-display font-extrabold text-xl sm:text-2xl text-ems-graphite mt-0.5">
+                Financeiro & Exportação
+              </h2>
+              <p class="text-xs sm:text-sm text-ems-muted mt-1">
+                Apuração de reservas confirmadas (locações de quadra e aulas por professor, excluindo bloqueios) e exportação em CSV/ZIP compatível com Excel.
+              </p>
+            </div>
+
+            <!-- Botões Rápidos de Data e Período -->
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="fin-preset-today" onclick="setFinanceDatePreset('today')"
+                class="px-3 py-1.5 rounded-xl border border-ems-border bg-ems-bg hover:border-ems-navy text-xs font-semibold text-ems-graphite transition-all cursor-pointer">
+                Hoje
+              </button>
+              <button type="button" id="fin-preset-mapdate" onclick="setFinanceDatePreset('mapdate')"
+                class="px-3 py-1.5 rounded-xl border border-ems-border bg-ems-bg hover:border-ems-navy text-xs font-semibold text-ems-graphite transition-all cursor-pointer">
+                Data do Mapa
+              </button>
+              <button type="button" id="fin-preset-month" onclick="setFinanceDatePreset('month')"
+                class="px-3 py-1.5 rounded-xl border border-ems-border bg-ems-bg hover:border-ems-navy text-xs font-semibold text-ems-graphite transition-all cursor-pointer">
+                Este mês
+              </button>
+              <button type="button" id="fin-preset-30days" onclick="setFinanceDatePreset('30days')"
+                class="px-3 py-1.5 rounded-xl border border-ems-border bg-ems-bg hover:border-ems-navy text-xs font-semibold text-ems-graphite transition-all cursor-pointer">
+                Últimos 30 dias
+              </button>
+              <button type="button" id="fin-preset-all" onclick="setFinanceDatePreset('all')"
+                class="px-3 py-1.5 rounded-xl border border-ems-navy bg-ems-navy text-white text-xs font-semibold transition-all cursor-pointer">
+                Todo o período
+              </button>
+            </div>
+          </div>
+
+          <!-- Aviso caso sessão antiga sem token precise de novo login -->
+          <div id="fin-auth-warning" class="hidden rounded-2xl bg-amber-50 border border-amber-300 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-amber-950">
+            <span>Sua sessão administrativa foi iniciada antes da ativação do token de segurança. Faça login novamente para carregar e exportar os relatórios.</span>
+            <button type="button" onclick="logoutUser(); openLoginModal('staff');"
+              class="self-start sm:self-center bg-ems-navy text-white font-semibold px-3.5 py-2 rounded-xl cursor-pointer whitespace-nowrap">
+              Renovar Login Admin
+            </button>
+          </div>
+
+          <!-- Filtro por Data Específica ou Intervalo de Datas -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 bg-ems-bg p-4 rounded-2xl border border-ems-border items-end">
+            <div>
+              <label for="fin-single-date" class="block text-xs font-semibold text-ems-navy mb-1">Filtrar por Data Específica</label>
+              <input type="date" id="fin-single-date" onchange="onFinanceSingleDateChange()"
+                class="w-full px-3.5 py-2 rounded-xl border border-ems-navy/40 bg-white text-xs sm:text-sm focus:outline-none focus:border-ems-navy" />
+            </div>
+            <div>
+              <label for="fin-start-date" class="block text-xs font-semibold text-ems-graphite mb-1">Ou intervalo — Início</label>
+              <input type="date" id="fin-start-date" onchange="onFinanceCustomDateChange()"
+                class="w-full px-3.5 py-2 rounded-xl border border-ems-border bg-white text-xs sm:text-sm focus:outline-none focus:border-ems-navy" />
+            </div>
+            <div>
+              <label for="fin-end-date" class="block text-xs font-semibold text-ems-graphite mb-1">Intervalo — Fim</label>
+              <input type="date" id="fin-end-date" onchange="onFinanceCustomDateChange()"
+                class="w-full px-3.5 py-2 rounded-xl border border-ems-border bg-white text-xs sm:text-sm focus:outline-none focus:border-ems-navy" />
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="refreshAdminFinancialReport()"
+                class="w-full bg-ems-navy hover:bg-ems-navyDark text-white text-xs sm:text-sm font-semibold py-2.5 px-4 rounded-xl transition-colors cursor-pointer">
+                Aplicar Filtro
+              </button>
+            </div>
+          </div>
+
+          <!-- Cards de Prévia Rápida -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="rounded-2xl border border-ems-border bg-ems-bg p-5 space-y-1">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-ems-muted">Faturamento de Locações</span>
+              <p id="fin-card-rentals-total" class="font-display font-extrabold text-2xl text-ems-graphite">R$ 0,00</p>
+              <p id="fin-card-rentals-meta" class="text-xs text-ems-muted">0 locações • 0,00 h</p>
+            </div>
+
+            <div class="rounded-2xl border border-ems-border bg-ems-bg p-5 space-y-1">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-ems-muted">Faturamento de Aulas</span>
+              <p id="fin-card-classes-total" class="font-display font-extrabold text-2xl text-ems-navy">R$ 0,00</p>
+              <p id="fin-card-classes-meta" class="text-xs text-ems-muted">0 aulas • 0,00 h</p>
+            </div>
+
+            <div class="rounded-2xl border border-ems-gold/60 bg-ems-goldLight p-5 space-y-1">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-ems-navy">Total Geral Consolidado</span>
+              <p id="fin-card-grand-total" class="font-display font-extrabold text-2xl text-ems-navy">R$ 0,00</p>
+              <p id="fin-card-grand-meta" class="text-xs text-ems-graphite/80">0 atendimentos confirmados</p>
+            </div>
+          </div>
+
+          <!-- Tabela Resumida por Professor -->
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="font-display font-bold text-sm sm:text-base text-ems-graphite">Resumo de Aulas por Professor</h3>
+              <span id="fin-period-badge" class="text-[11px] font-semibold text-ems-muted">Período: Todo o período</span>
+            </div>
+            <div class="rounded-2xl border border-ems-border overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                  <thead>
+                    <tr class="bg-ems-bg border-b border-ems-border text-[11px] font-bold uppercase tracking-wider text-ems-navy">
+                      <th class="py-3 px-4">Professor</th>
+                      <th class="py-3 px-4 text-center">Qtd. Aulas</th>
+                      <th class="py-3 px-4 text-center">Carga Horária</th>
+                      <th class="py-3 px-4 text-right">Faturamento</th>
+                      <th class="py-3 px-4 text-right">Planilha</th>
+                    </tr>
+                  </thead>
+                  <tbody id="fin-professors-tbody" class="divide-y divide-ems-border">
+                    <!-- Linhas renderizadas via JS -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Opções de Exportação (Financeiro Geral ZIP e CSV Individual do Professor, respeitando o filtro de data) -->
+          <div class="pt-3 border-t border-ems-border space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-ems-graphite">Exportação com base no filtro selecionado:</span>
+              <span id="fin-export-filter-label" class="px-2.5 py-1 rounded-lg bg-ems-goldLight border border-ems-gold/50 font-bold text-ems-navy">
+                Todo o período
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+              <div class="lg:col-span-4 flex items-stretch">
+                <button type="button" onclick="downloadAdminExport('finance')"
+                  class="w-full bg-ems-navy hover:bg-ems-navyDark text-white text-xs sm:text-sm font-semibold py-3.5 px-4 rounded-xl transition-all shadow-xs cursor-pointer flex items-center justify-center gap-2">
+                  <span>Baixar Financeiro Geral (.zip)</span>
+                </button>
+              </div>
+
+              <div class="lg:col-span-8 flex flex-col sm:flex-row items-stretch gap-2.5 bg-ems-bg p-2.5 rounded-2xl border border-ems-border">
+                <select id="fin-professor-select"
+                  class="flex-1 px-3 py-2 rounded-xl border border-ems-border bg-white text-xs sm:text-sm font-medium text-ems-graphite focus:outline-none focus:border-ems-navy">
+                  <!-- Opções de professores via JS -->
+                </select>
+                <input type="date" id="fin-prof-date" onchange="onProfessorExportDateChange()" title="Data específica para o CSV do professor (sincronizada com o filtro)"
+                  class="px-3 py-2 rounded-xl border border-ems-border bg-white text-xs sm:text-sm text-ems-graphite focus:outline-none focus:border-ems-navy" />
+                <button type="button" onclick="downloadAdminExport('professor')"
+                  class="bg-ems-gold hover:brightness-95 text-ems-graphite text-xs sm:text-sm font-bold py-2.5 px-4 rounded-xl transition-all cursor-pointer whitespace-nowrap">
+                  Baixar CSV do Professor
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bloqueios Individuais de Professores (NÃO bloqueiam quadras) -->
+        <div class="bg-white rounded-3xl border border-ems-border p-6 sm:p-8 shadow-soft space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-widest text-ems-terracotta">Mapa Semanal
+                Individual</span>
+              <h2 id="prof-blocks-heading" class="font-display font-bold text-lg sm:text-xl text-ems-graphite mt-0.5">
+                Bloqueios de Horários do Professor (Todos os Dias da Semana)
+              </h2>
+              <p id="prof-blocks-subtitle" class="text-xs text-ems-muted mt-0.5">
+                Grade de 30 em 30 minutos por dia da semana. Clique em uma célula ou no cabeçalho do dia para alternar.
+                <strong>Isso não bloqueia nenhuma das 4 quadras</strong> para locações ou outros professores.
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <!-- Seletor visível APENAS para o Admin -->
+              <select id="prof-block-selector" onchange="renderProfessorBlocksGrid()"
+                class="px-3.5 py-2.5 rounded-xl border border-ems-border text-xs sm:text-sm font-semibold bg-ems-bg text-ems-graphite focus:outline-none focus:border-ems-navy">
+                <!-- Professores via JS -->
+              </select>
+              <!-- Badge fixo visível quando um Professor está logado -->
+              <div id="prof-block-locked-badge"
+                class="hidden items-center gap-2 px-3.5 py-2 rounded-xl bg-ems-navy text-white text-xs font-semibold">
+                <svg class="w-3.5 h-3.5 text-ems-gold" fill="none" stroke="currentColor" stroke-width="2"
+                  viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" />
+                </svg>
+                <span id="prof-block-locked-name">Minha Grade</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Legenda + Atalhos Rápidos da Semana -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="applyProfessorBulkBlock('manha')"
+                class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-ems-bg hover:bg-gray-200/70 border border-ems-border text-ems-graphite cursor-pointer">
+                Bloq. Manhã (07h–12h)
+              </button>
+              <button type="button" onclick="applyProfessorBulkBlock('tarde')"
+                class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-ems-bg hover:bg-gray-200/70 border border-ems-border text-ems-graphite cursor-pointer">
+                Bloq. Tarde (12h–18h)
+              </button>
+              <button type="button" onclick="applyProfessorBulkBlock('noite')"
+                class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-ems-bg hover:bg-gray-200/70 border border-ems-border text-ems-graphite cursor-pointer">
+                Bloq. Noite (18h–22h)
+              </button>
+              <button type="button" onclick="applyProfessorBulkBlock('clear')"
+                class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 cursor-pointer">
+                Liberar Semana Toda
+              </button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3 text-[11px] text-ems-muted">
+              <span class="flex items-center gap-1.5"><span
+                  class="w-2.5 h-2.5 rounded-sm bg-emerald-50 border border-emerald-300"></span> Disponível</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-ems-terracotta"></span>
+                Indisponível (Bloqueado)</span>
+              <span class="flex items-center gap-1.5"><span
+                  class="w-2.5 h-2.5 rounded-sm bg-gray-100 border border-gray-200"></span> Academia Fechada</span>
+            </div>
+          </div>
+
+          <!-- Matriz Semanal 30 em 30 min × Todos os Dias da Semana -->
+          <div class="rounded-2xl border border-ems-border overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse min-w-[820px]">
+                <thead id="prof-blocks-head">
+                  <!-- Cabeçalho dos dias da semana via JS -->
+                </thead>
+                <tbody id="prof-blocks-grid" class="divide-y divide-ems-border text-xs">
+                  <!-- Linhas de 30 em 30 min para bloqueio individual do professor -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- ABA 5: ADMINISTRAÇÃO — CRIAR CONTAS DE PROFESSOR (EXCLUSIVA DO ADMIN)   -->
+    <!-- ======================================================================= -->
+    <div id="view-admin-professores" class="hidden animate-fade-up space-y-6">
+      <div class="bg-white rounded-3xl border border-ems-border p-6 sm:p-8 shadow-soft space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-ems-border pb-5">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-ems-terracotta">Acesso Restrito •
+              Administração</span>
+            <h2 class="font-display font-extrabold text-2xl text-ems-graphite mt-1">
+              Criar Conta de Professor
+            </h2>
+            <p class="text-xs sm:text-sm text-ems-muted mt-1">
+              Apenas administradores podem cadastrar novos professores. Ao criar, a conta já recebe permissão de
+              <strong>Professor</strong>.
+            </p>
+          </div>
+          <span
+            class="inline-flex items-center gap-1.5 self-start sm:self-center text-xs font-semibold text-ems-navy bg-ems-bg border border-ems-border px-3 py-1.5 rounded-xl">
+            Perfil Admin Verificado
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Formulário de Criação de Professor -->
+          <div class="lg:col-span-5 bg-ems-bg rounded-2xl border border-ems-border p-5 space-y-4">
+            <h3 class="font-display font-bold text-base text-ems-graphite">Novo Professor</h3>
+            <div>
+              <label class="block text-xs font-semibold text-ems-graphite mb-1">Nome completo</label>
+              <input type="text" id="admin-prof-name" placeholder="Ex: Rafael Costa"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-ems-border bg-white text-sm focus:outline-none focus:border-ems-navy" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-ems-graphite mb-1">E-mail de acesso</label>
+                <input type="email" id="admin-prof-email" placeholder="professor@ems.com"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-ems-border bg-white text-sm focus:outline-none focus:border-ems-navy" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-ems-graphite mb-1">WhatsApp</label>
+                <input type="tel" id="admin-prof-phone" placeholder="(31) 99999-9999"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-ems-border bg-white text-sm focus:outline-none focus:border-ems-navy" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-ems-graphite mb-1">Senha inicial</label>
+                <input type="password" id="admin-prof-password" placeholder="Mínimo 4 caracteres"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-ems-border bg-white text-sm focus:outline-none focus:border-ems-navy" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-ems-graphite mb-1">Confirmar senha</label>
+                <input type="password" id="admin-prof-password-confirm" placeholder="Repita a senha"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-ems-border bg-white text-sm focus:outline-none focus:border-ems-navy" />
+              </div>
+            </div>
+            <button type="button" onclick="submitAdminCreateProfessor()"
+              class="w-full bg-ems-navy hover:bg-ems-navyDark text-white font-semibold text-sm py-3 rounded-xl transition-all cursor-pointer">
+              Criar Conta de Professor
+            </button>
+          </div>
+
+          <!-- Lista de Contas de Professores Cadastradas -->
+          <div class="lg:col-span-7 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-display font-bold text-base text-ems-graphite">Professores Cadastrados</h3>
+              <span id="admin-professors-count" class="text-xs font-semibold text-ems-muted">0 contas</span>
+            </div>
+            <div id="admin-professors-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <!-- Contas de professores renderizadas via JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Barra Fixa Mobile (Resumo Rápido no Início) -->
+  <div id="mobile-sticky-bar"
+    class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-ems-border px-4 py-3 flex items-center justify-between gap-3">
+    <div>
+      <span class="block text-[10px] uppercase tracking-wider text-ems-muted">Total estimado</span>
+      <span id="mobile-bar-total" class="font-display font-extrabold text-lg text-ems-navy">R$ 0,00</span>
+    </div>
+    <button type="button" onclick="scrollToPayment()"
+      class="bg-ems-navy text-white text-xs font-semibold px-5 py-3 rounded-xl shadow-xs">
+      Ir para Pagamento
+    </button>
+  </div>
+
+  <!-- RODAPÉ MINIMALISTA -->
+  <footer class="bg-white border-t border-ems-border py-10 mt-12">
+    <div
+      class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-ems-muted">
+      <div>
+        <span class="font-bold text-ems-graphite">EMS — Escola Mineira de Squash</span>
+        <span class="block sm:inline sm:ml-2">Rua Yvon Magalhães Pinto, 393 — São Bento, BH/MG</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-4">
+        <a href="https://wa.me/5531993994806" target="_blank" rel="noopener noreferrer"
+          class="hover:text-ems-navy font-medium">(31) 99399-4806</a>
+        <a href="https://www.instagram.com/emsquash_/" target="_blank" rel="noopener noreferrer"
+          class="hover:text-ems-terracotta font-medium">@emsquash_</a>
+        <button type="button" onclick="openLoginModal('staff')"
+          class="text-ems-navy font-semibold hover:underline cursor-pointer">
+          Área da Equipe
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 1: ÁREA DE LOGIN & CRIAÇÃO DE CONTA                               -->
+  <!-- ======================================================================= -->
+  <div id="login-modal"
+    class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div
+      class="bg-white rounded-3xl border border-ems-border max-w-md w-full p-6 sm:p-8 shadow-2xl space-y-5 relative animate-fade-up my-auto">
+      <button type="button" onclick="closeLoginModal()"
+        class="absolute top-5 right-5 text-ems-muted hover:text-ems-graphite p-1.5 rounded-lg cursor-pointer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+        </svg>
+      </button>
+
+      <div>
+        <span class="text-[11px] font-bold uppercase tracking-widest text-ems-gold">Acesso ao Sistema</span>
+        <h3 class="font-display font-extrabold text-2xl text-ems-graphite mt-0.5">Entrar ou Criar Conta</h3>
+      </div>
+
+      <!-- Abas Entrar vs Criar Conta -->
+      <div class="grid grid-cols-2 gap-2 p-1.5 bg-ems-bg rounded-xl border border-ems-border">
+        <button type="button" id="login-tab-login" onclick="switchLoginTab('login')"
+          class="py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-ems-navy shadow-xs cursor-pointer">
+          Entrar
+        </button>
+        <button type="button" id="login-tab-register" onclick="switchLoginTab('register')"
+          class="py-2.5 px-3 rounded-lg text-xs sm:text-sm font-medium transition-all text-ems-muted hover:text-ems-graphite cursor-pointer">
+          Criar Conta
+        </button>
+      </div>
+
+      <!-- Painel ENTRAR -->
+      <div id="login-panel-login" class="space-y-4">
+        <p class="text-xs text-ems-muted leading-relaxed">
+          Entre com sua conta de <strong>Aluno</strong>, <strong>Professor</strong> ou <strong>Administração</strong>
+          salva no banco de dados.
+        </p>
+        <div>
+          <label class="block text-xs font-semibold text-ems-graphite mb-1">E-mail ou WhatsApp</label>
+          <input type="text" id="login-identifier" placeholder="ex: mariana@email.com ou (31) 99123-4567"
+            class="w-full px-4 py-3 rounded-xl border border-ems-border text-sm focus:outline-none focus:border-ems-navy" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-ems-graphite mb-1">Senha</label>
+          <input type="password" id="login-password" placeholder="Digite sua senha"
+            class="w-full px-4 py-3 rounded-xl border border-ems-border text-sm focus:outline-none focus:border-ems-navy" />
+        </div>
+        <button type="button" onclick="submitAccountLogin()"
+          class="w-full bg-ems-navy hover:bg-ems-navyDark text-white font-semibold text-sm py-3.5 rounded-xl transition-all cursor-pointer">
+          Entrar na Conta
+        </button>
+
+        <div class="pt-3 border-t border-ems-border space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-ems-muted">Contas de Teste (1
+              clique)</span>
+            <span class="text-[11px] text-ems-muted">Senha: <code
+                class="font-mono bg-ems-bg px-1.5 py-0.5 rounded">ems2026</code></span>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="quickTestLogin('mariana@email.com', 'ems2026')"
+              class="px-2.5 py-2 rounded-xl border border-ems-border bg-ems-bg hover:border-ems-navy hover:bg-white text-[11px] font-semibold text-ems-graphite transition-all cursor-pointer">
+              Aluno<br /><span class="text-[10px] font-normal text-ems-muted">Mariana</span>
+            </button>
+            <button type="button" onclick="quickTestLogin('samuel@ems.com', 'ems2026')"
+              class="px-2.5 py-2 rounded-xl border border-ems-border bg-ems-bg hover:border-ems-navy hover:bg-white text-[11px] font-semibold text-ems-graphite transition-all cursor-pointer">
+              Professor<br /><span class="text-[10px] font-normal text-ems-muted">Samuel</span>
+            </button>
+            <button type="button" onclick="quickTestLogin('admin@ems.com', 'ems2026')"
+              class="px-2.5 py-2 rounded-xl border border-ems-border bg-ems-bg hover:border-ems-navy hover:bg-white text-[11px] font-semibold text-ems-graphite transition-all cursor-pointer">
+              Admin<br /><span class="text-[10px] font-normal text-ems-muted">Recepção</span>
+            </button>
+          </div>
+          <p class="text-[11px] text-ems-muted leading-snug">
+            Outros professores de teste: <code class="font-mono">davi@ems.com</code>, <code
+              class="font-mono">guga@ems.com</code>, <code class="font-mono">paula@ems.com</code>, <code
+              class="font-mono">marcos@ems.com</code>, <code class="font-mono">yuri@ems.com</code>.
+          </p>
+        </div>
+      </div>
+
+      <!-- Painel CRIAR CONTA -->
+      <div id="login-panel-register" class="hidden space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-ems-graphite mb-1">Nome completo</label>
+          <input type="text" id="register-name" placeholder="Seu nome completo"
+            class="w-full px-4 py-2.5 rounded-xl border border-ems-border text-sm focus:outline-none focus:border-ems-navy" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-ems-graphite mb-1">E-mail</label>
+            <input type="email" id="register-email" placeholder="voce@email.com"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-ems-border text-sm focus:outline-none focus:border-ems-navy" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-ems-graphite mb-1">WhatsApp</label>
+            <input type="tel" id="register-phone" placeholder="(31) 99999-9999"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-ems-border text-sm focus:outline-none focus:border-ems-navy" />
+          </div>
+        </div>
+        <div class="rounded-xl bg-ems-bg border border-ems-border px-3.5 py-2.5 text-xs text-ems-muted">
+          Novas contas cadastradas por aqui são criadas automaticamente com perfil de <strong
+            class="text-ems-navy">Aluno</strong>.
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-ems-graphite mb-1">Senha</label>
+            <input type="password" id="register-password" placeholder="Mínimo 4 caracteres"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-ems-border text-sm focus:outline-none focus:border-ems-navy" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-ems-graphite mb-1">Confirmar senha</label>
+            <input type="password" id="register-password-confirm" placeholder="Repita a senha"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-ems-border text-sm focus:outline-none focus:border-ems-navy" />
+          </div>
+        </div>
+        <button type="button" onclick="submitAccountRegister()"
+          class="w-full bg-ems-navy hover:bg-ems-navyDark text-white font-semibold text-sm py-3.5 rounded-xl transition-all cursor-pointer">
+          Criar Conta e Entrar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 2: SOLICITAÇÃO DE REMARCAÇÃO PELO ALUNO (PENDENTE ADMIN)          -->
+  <!-- ======================================================================= -->
+  <div id="reschedule-modal"
+    class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div
+      class="bg-white rounded-3xl border border-ems-border max-w-lg w-full p-6 sm:p-8 shadow-2xl space-y-5 relative animate-fade-up">
+      <button type="button" onclick="closeRescheduleModal()"
+        class="absolute top-5 right-5 text-ems-muted hover:text-ems-graphite p-1.5 rounded-lg cursor-pointer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+        </svg>
+      </button>
+
+      <div>
+        <span class="text-[11px] font-bold uppercase tracking-widest text-amber-600">Solicitação Sujeita à
+          Aprovação</span>
+        <h3 class="font-display font-extrabold text-xl text-ems-graphite mt-0.5">Solicitar Remarcação</h3>
+        <p id="reschedule-current-info" class="text-xs text-ems-muted mt-1"></p>
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-ems-graphite mb-1.5">Nova Data</label>
+          <select id="reschedule-date-select" onchange="renderRescheduleSlots()"
+            class="w-full px-4 py-3 rounded-xl border border-ems-border text-sm bg-white focus:outline-none focus:border-ems-navy"></select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-ems-graphite mb-1.5">
+            Horários com quadra e professor previamente disponíveis
+          </label>
+          <div id="reschedule-slots-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-52 overflow-y-auto p-1">
+            <!-- Horários elegíveis via JS -->
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-ems-graphite mb-1">Observação (opcional)</label>
+          <input type="text" id="reschedule-note" placeholder="Ex.: Compromisso de trabalho no horário anterior"
+            class="w-full px-4 py-2.5 rounded-xl border border-ems-border text-xs sm:text-sm focus:outline-none focus:border-ems-navy" />
+        </div>
+      </div>
+      <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900 space-y-1">
+        <p><strong>Norma da Academia:</strong> Remarcações são permitidas apenas com no mínimo <strong>12 horas de
+            antecedência</strong> da aula.</p>
+        <p>Após enviada, sua solicitação ficará como <strong>Pendente</strong> até ser confirmada pela administração da
+          EMS no Controle de Mapa.</p>
+      </div>
+
+      <div class="flex justify-end gap-2.5 pt-2">
+        <button type="button" onclick="closeRescheduleModal()"
+          class="px-4 py-2.5 rounded-xl border border-ems-border text-xs sm:text-sm font-semibold text-ems-graphite hover:bg-ems-bg cursor-pointer">
+          Cancelar
+        </button>
+        <button type="button" onclick="submitRescheduleRequest()"
+          class="px-5 py-2.5 rounded-xl bg-ems-navy hover:bg-ems-navyDark text-white text-xs sm:text-sm font-semibold cursor-pointer">
+          Enviar Solicitação
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 3: EDITOR DE HORÁRIO / QUADRA NO CONTROLE DE MAPA (ADMIN)         -->
+  <!-- ======================================================================= -->
+  <div id="slot-editor-modal"
+    class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div
+      class="bg-white rounded-3xl border border-ems-border max-w-md w-full p-6 sm:p-7 shadow-2xl space-y-5 relative animate-fade-up">
+      <button type="button" onclick="closeSlotEditorModal()"
+        class="absolute top-5 right-5 text-ems-muted hover:text-ems-graphite p-1.5 rounded-lg cursor-pointer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+        </svg>
+      </button>
+
+      <div>
+        <span class="text-[11px] font-bold uppercase tracking-widest text-ems-navy">Controle de Mapa</span>
+        <h3 id="slot-editor-title" class="font-display font-extrabold text-xl text-ems-graphite mt-0.5">Gerenciar
+          Horário</h3>
+      </div>
+
+      <div class="space-y-3.5 text-sm">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-ems-graphite mb-1">Quadra WSF</label>
+            <select id="editor-court"
+              class="w-full px-3 py-2.5 rounded-xl border border-ems-border bg-white text-xs sm:text-sm">
+              <option value="q1">Quadra 1</option>
+              <option value="q2">Quadra 2</option>
+              <option value="q3">Quadra 3</option>
+              <option value="q4">Quadra 4</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-ems-graphite mb-1">Horário Início</label>
+            <select id="editor-time"
+              class="w-full px-3 py-2.5 rounded-xl border border-ems-border bg-white text-xs sm:text-sm"></select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-ems-graphite mb-1">Tipo</label>
+            <select id="editor-type" onchange="toggleEditorProfessorField()"
+              class="w-full px-3 py-2.5 rounded-xl border border-ems-border bg-white text-xs sm:text-sm">
+              <option value="individual">Aula Individual</option>
+              <option value="dupla">Aula em Dupla</option>
+              <option value="locacao">Locação de Quadra</option>
+              <option value="bloqueio">Bloqueio de Quadra</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-ems-graphite mb-1">Duração</label>
+            <select id="editor-duration"
+              class="w-full px-3 py-2.5 rounded-xl border border-ems-border bg-white text-xs sm:text-sm">
+              <option value="30">30 minutos</option>
+              <option value="45">45 minutos</option>
+              <option value="60">1 hora (60 min)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="editor-prof-wrapper">
+          <label class="block text-xs font-semibold text-ems-graphite mb-1">Professor</label>
+          <select id="editor-professor"
+            class="w-full px-3 py-2.5 rounded-xl border border-ems-border bg-white text-xs sm:text-sm"></select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-ems-graphite mb-1">Aluno / Descrição do Bloqueio</label>
+          <input type="text" id="editor-student" placeholder="Ex.: João Silva (Mensalista) ou Manutenção"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-ems-border text-xs sm:text-sm" />
+        </div>
+
+        <div id="editor-price-wrapper">
+          <label class="block text-xs font-semibold text-ems-graphite mb-1">Valor Financeiro — R$ (opcional)</label>
+          <input type="number" id="editor-price" min="0" step="0.01" placeholder="Ex.: 140.00"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-ems-border text-xs sm:text-sm" />
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 pt-2">
+        <button type="button" id="btn-editor-delete" onclick="deleteSlotFromEditor()"
+          class="hidden px-3.5 py-2.5 rounded-xl bg-ems-terracottaLight text-ems-terracotta text-xs font-bold hover:bg-red-100 cursor-pointer">
+          Liberar Horário
+        </button>
+        <div class="flex gap-2 ml-auto">
+          <button type="button" onclick="closeSlotEditorModal()"
+            class="px-4 py-2.5 rounded-xl border border-ems-border text-xs font-semibold text-ems-graphite cursor-pointer">
+            Cancelar
+          </button>
+          <button type="button" onclick="saveSlotFromEditor()"
+            class="px-5 py-2.5 rounded-xl bg-ems-navy text-white text-xs font-semibold hover:bg-ems-navyDark cursor-pointer">
+            Salvar no Mapa
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 4: PERFIL COMPLETO DO PROFESSOR                                   -->
+  <!-- ======================================================================= -->
+  <div id="professor-modal"
+    class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div
+      class="bg-white rounded-3xl border border-ems-border max-w-lg w-full p-6 sm:p-8 shadow-2xl space-y-5 relative animate-fade-up">
+      <button type="button" onclick="closeProfessorModal()"
+        class="absolute top-5 right-5 text-ems-muted hover:text-ems-graphite p-1.5 rounded-lg cursor-pointer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+        </svg>
+      </button>
+      <div id="professor-modal-content"></div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 5: COMPROVANTE DIGITAL DA RESERVA + DOWNLOAD .ICS                 -->
+  <!-- ======================================================================= -->
+  <div id="receipt-modal"
+    class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div
+      class="bg-white rounded-3xl border border-ems-border max-w-md w-full p-6 sm:p-8 shadow-2xl text-center space-y-5 relative overflow-hidden animate-fade-up">
+      <div class="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-ems-navy via-ems-gold to-ems-terracotta"></div>
+      <div
+        class="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 mx-auto flex items-center justify-center border border-emerald-200">
+        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+        </svg>
+      </div>
+      <div>
+        <span class="text-[11px] font-bold uppercase tracking-widest text-ems-gold">Reserva Confirmada</span>
+        <h3 class="font-display font-extrabold text-2xl text-ems-graphite mt-0.5">Tudo certo para entrar em quadra!</h3>
+      </div>
+
+      <div class="bg-ems-bg rounded-2xl border border-ems-border p-4 text-left space-y-2.5 text-xs sm:text-sm">
+        <div class="flex justify-between"><span class="text-ems-muted">Código</span><span id="rec-code"
+            class="font-mono font-bold text-ems-navy"></span></div>
+        <div class="flex justify-between"><span class="text-ems-muted">Aluno</span><span id="rec-student"
+            class="font-semibold text-ems-graphite"></span></div>
+        <div class="flex justify-between gap-3"><span class="text-ems-muted">Modalidade</span><span id="rec-type"
+            class="font-semibold text-ems-graphite text-right"></span></div>
+        <div class="flex justify-between"><span class="text-ems-muted">Data e Horário</span><span id="rec-datetime"
+            class="font-semibold text-ems-navy"></span></div>
+        <div id="rec-prof-row" class="flex justify-between"><span class="text-ems-muted">Professor</span><span
+            id="rec-prof" class="font-semibold text-ems-graphite"></span></div>
+        <div class="border-t border-ems-border pt-2.5 flex justify-between"><span class="text-ems-muted">Total
+            Pago</span><span id="rec-total" class="font-display font-bold text-base text-ems-graphite"></span></div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-2.5">
+        <button type="button" onclick="downloadICS()"
+          class="flex-1 bg-ems-navy hover:bg-ems-navyDark text-white text-xs sm:text-sm font-semibold py-3 px-4 rounded-xl cursor-pointer">
+          Salvar no Calendário (.ics)
+        </button>
+        <button type="button" onclick="closeReceiptModal()"
+          class="flex-1 bg-ems-bg hover:bg-gray-200/70 text-ems-graphite border border-ems-border text-xs sm:text-sm font-semibold py-3 px-4 rounded-xl cursor-pointer">
+          Concluir
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 6: EDITAR PROFESSOR (EXCLUSIVO DO ADMIN)                          -->
+  <!-- ======================================================================= -->
+  <div id="edit-professor-modal"
+    class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div
+      class="bg-white rounded-3xl border border-ems-border max-w-lg w-full p-6 sm:p-8 shadow-2xl space-y-4 relative animate-fade-up my-auto">
+      <button type="button" onclick="closeEditProfessorModal()"
+        class="absolute top-5 right-5 text-ems-muted hover:text-ems-graphite p-1.5 rounded-lg cursor-pointer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+        </svg>
+      </button>
+
+      <div>
+        <span class="text-[11px] font-bold uppercase tracking-widest text-ems-terracotta">Administração</span>
+        <h3 class="font-display font-extrabold text-xl text-ems-graphite mt-0.5">Editar Professor</h3>
+        <p class="text-xs text-ems-muted mt-1">Atualize os dados da conta e as informações exibidas no perfil do
+          professor.</p>
+      </div>
+
+      <input type="hidden" id="edit-prof-id" />
+      <input type="hidden" id="edit-prof-user-id" />
+      <input type="hidden" id="edit-prof-current-name" />
+
+      <div class="space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-ems-graphite mb-1">Nome completo</label>
+            <input type="text" id="edit-prof-nome"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-ems-border text-sm focus:outline-none focus:border-ems-navy" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-ems-graphite mb-1">Cargo / Título</label>
+            <input type="text" id="edit-prof-cargo" placeholder="Ex: Professor EMS"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-ems-border text-sm focus:outline-none focus:border-ems-navy" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-ems-graphite mb-1">E-mail de acesso</label>
+            <input type="email" id="edit-prof-email" placeholder="professor@ems.com"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-ems-border text-sm focus:outline-none focus:border-ems-navy" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-ems-graphite mb-1">WhatsApp</label>
+            <input type="tel" id="edit-prof-phone" placeholder="(31) 99999-9999"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-ems-border text-sm focus:outline-none focus:border-ems-navy" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-ems-graphite mb-1">Nova senha (opcional)</label>
+          <input type="password" id="edit-prof-password" placeholder="Deixe em branco para manter a senha atual"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-ems-border text-sm focus:outline-none focus:border-ems-navy" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-ems-graphite mb-1">Resumo do card</label>
+          <textarea id="edit-prof-resumo" rows="2"
+            class="w-full px-3.5 py-2 rounded-xl border border-ems-border text-sm focus:outline-none focus:border-ems-navy"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-ems-graphite mb-1">Biografia completa</label>
+          <textarea id="edit-prof-bio" rows="3"
+            class="w-full px-3.5 py-2 rounded-xl border border-ems-border text-sm focus:outline-none focus:border-ems-navy"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-ems-graphite mb-1">Destaques / Conquistas (1 por linha)</label>
+          <textarea id="edit-prof-conquistas" rows="3"
+            class="w-full px-3.5 py-2 rounded-xl border border-ems-border text-sm focus:outline-none focus:border-ems-navy"></textarea>
+        </div>
+
+        <label class="flex items-center gap-2.5 text-xs font-semibold text-ems-graphite cursor-pointer pt-1">
+          <input type="checkbox" id="edit-prof-custom-pricing"
+            class="w-4 h-4 rounded border-ems-border text-ems-navy focus:ring-ems-navy" />
+          <span>Tabela de preços diferenciada</span>
+        </label>
+      </div>
+
+      <div class="flex items-center gap-2.5 pt-2">
+        <button type="button" onclick="closeEditProfessorModal()"
+          class="flex-1 py-3 px-4 rounded-xl border border-ems-border bg-ems-bg hover:bg-gray-200/70 text-xs sm:text-sm font-semibold text-ems-graphite cursor-pointer">
+          Cancelar
+        </button>
+        <button type="button" onclick="submitEditProfessor()"
+          class="flex-1 py-3 px-4 rounded-xl bg-ems-navy hover:bg-ems-navyDark text-white text-xs sm:text-sm font-semibold cursor-pointer">
+          Salvar Alterações
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- LÓGICA COMPLETA DA APLICAÇÃO                                            -->
+  <!-- ======================================================================= -->
+  <script src="app.js"></script>
+</body>
+
+</html>
